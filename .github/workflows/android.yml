@@ -23,7 +23,6 @@ jobs:
     timeout-minutes: 60
     env:
       EXPO_NO_DOTENV: '1'
-      NODE_ENV: production
     steps:
       - uses: actions/checkout@v4
 
@@ -63,6 +62,7 @@ jobs:
       - name: Build release APK
         working-directory: android
         env:
+          NODE_ENV: production
           KS_FILE: ${{ steps.sign.outputs.file }}
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
