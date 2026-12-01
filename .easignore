@@ -1,0 +1,19 @@
+# Never upload secrets to EAS cloud builds.
+.env
+.env.*
+!.env.example
+scripts/.agent.json
+node_modules/
+.expo/
+dist/
+*.apk
+
+# Local native project and signing secrets: EAS must prebuild itself and never get the keystore
+/android/
+/ios/
+credentials.json
+*.keystore
+*.jks
+
+**/android/build/
+**/.cxx/

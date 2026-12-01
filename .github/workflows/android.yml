@@ -1,0 +1,100 @@
+# Builds the Callwala Android APK on every push to main (and on demand).
+# Signing: add repo secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS.
+# Without them (e.g. a fork) the APK is signed with the debug key so anyone can still build it.
+# No Speko key is ever baked in: users paste their own key in the app.
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_NO_DOTENV: '1'
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run -s typecheck
+
+      - name: Generate native project
+        run: npx expo prebuild -p android --no-install
+
+      - name: Decode signing key
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "file=$RUNNER_TEMP/release.keystore" >> "$GITHUB_OUTPUT"
+          else
+            echo "No signing secrets: using the debug key."
+          fi
+
+      - name: Build release APK
+        working-directory: android
+        env:
+          KS_FILE: ${{ steps.sign.outputs.file }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          SIGN=()
+          if [ -n "$KS_FILE" ]; then
+            SIGN=(-Pandroid.injected.signing.store.file="$KS_FILE"
+                  -Pandroid.injected.signing.store.password="$KS_PASS"
+                  -Pandroid.injected.signing.key.alias="$KS_ALIAS"
+                  -Pandroid.injected.signing.key.password="$KS_PASS")
+          fi
+          ./gradlew assembleRelease --no-daemon \
+            -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 "${SIGN[@]}"
+          VERSION=$(node -p "require('../app.json').expo.version")
+          mkdir -p ../dist-apk
+          cp app/build/outputs/apk/release/app-release.apk "../dist-apk/callwala-$VERSION.apk"
+
+      - name: Check no Speko key is inside the APK
+        run: |
+          if unzip -p dist-apk/*.apk 'assets/*' | grep -aqE 'sk_(live|test)_[A-Za-z0-9]{16,}'; then
+            echo "::error::A Speko API key was found inside the APK"; exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: callwala-apk
+          path: dist-apk/*.apk
+          retention-days: 30
+
+      - name: Publish as a GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-apk/*.apk
+          generate_release_notes: true
