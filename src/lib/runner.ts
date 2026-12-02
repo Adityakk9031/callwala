@@ -51,8 +51,10 @@ export async function resolveCandidates(intent: Intent, s: Settings, here?: Here
     if (s.mockMode) return mockPlaces(intent.searchQuery);
     // Where to search: your GPS, else a place you mentioned, else the area Callwala remembers.
     const where = here ?? (intent.searchArea ? await geocode(intent.searchArea) : null) ?? (s.homeArea ? await geocode(s.homeArea) : null);
+    let googleErr = '';
     if (s.placesKey) {
-      const list = await searchPlaces(intent.searchQuery, s.placesKey, where, intent.searchArea || s.homeArea).catch(() => []);
+      const list = await searchPlaces(intent.searchQuery, s.placesKey, where, intent.searchArea || s.homeArea)
+        .catch((e) => { googleErr = String(e?.message ?? e); return []; });
       if (list.length) return list;
     }
     // Free, no key: OpenStreetMap.
@@ -64,6 +66,12 @@ export async function resolveCandidates(intent: Intent, s: Settings, here?: Here
     const fromContacts = await withTimeout(findContacts(intent.searchQuery, 5, [], true), 6000, []);
     if (fromContacts.length) {
       return fromContacts.map((c) => ({ id: newId('c'), name: c.name, phone: c.numbers[0].number, source: 'contacts' as const, state: 'queued' as const }));
+    }
+    if (googleErr) {
+      throw new PlanError(tr(
+        `Google Maps search failed: ${googleErr} Check the Google Maps key in Settings, or tell me a number or contact name.`,
+        `Google Maps से खोज नहीं हो पाई: ${googleErr} Settings में Google Maps key जाँचिए, या नंबर / कॉन्टैक्ट का नाम बताइए।`,
+      ));
     }
     const named = lastNoPhone.slice(0, 3).join(', ');
     const place = where?.label;
