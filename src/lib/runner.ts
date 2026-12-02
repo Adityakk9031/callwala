@@ -56,7 +56,7 @@ export async function resolveCandidates(intent: Intent, s: Settings, here?: Here
       const list = await searchPlaces(intent.searchQuery, s.placesKey, where, intent.searchArea || s.homeArea, !!s.demoNumber)
         .catch((e) => { googleErr = String(e?.message ?? e); return []; });
       // Demo mode: places without a listed number still get called (on the demo phone).
-      if (list.length) return s.demoNumber ? list.map((c) => ({ ...c, phone: c.phone || s.demoNumber })) : list;
+      if (list.length) return s.demoNumber ? list.map((c) => (c.phone ? c : { ...c, phone: s.demoNumber, unlisted: true })) : list;
     }
     // Free, no key: OpenStreetMap.
     if (where) {
@@ -67,7 +67,7 @@ export async function resolveCandidates(intent: Intent, s: Settings, here?: Here
     // every call goes to the demo number anyway.
     if (s.demoNumber) {
       const names = lastNoPhone.length ? lastNoPhone.slice(0, 3) : mockPlaces(intent.searchQuery).slice(0, 3).map((p) => p.name);
-      return names.map((name) => ({ id: newId('c'), name, phone: s.demoNumber, source: 'places' as const, address: where?.label, state: 'queued' as const }));
+      return names.map((name) => ({ id: newId('c'), name, phone: s.demoNumber, unlisted: true, source: 'places' as const, address: where?.label, state: 'queued' as const }));
     }
     // Then your contacts (e.g. a saved "Sharma Car Wash").
     const fromContacts = await withTimeout(findContacts(intent.searchQuery, 5, [], true), 6000, []);

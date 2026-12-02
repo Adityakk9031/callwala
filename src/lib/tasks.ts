@@ -22,6 +22,7 @@ export interface Candidate {
   hoursToday?: string; // e.g. "Tuesday: 10:00 AM – 8:00 PM"
   priceLevel?: string; // e.g. "₹₹"
   kind?: string; // e.g. "Dental clinic"
+  unlisted?: boolean; // the map had no number (demo mode calls the demo phone instead)
   state: CandidateState;
   callId?: string;
   note?: string; // one-line result, e.g. "Booked 1 pm, ref CW-4821" or "Only 3 pm free"

@@ -90,7 +90,7 @@ export function CandidateRow({ c, index, onPress, onToggle }: { c: Candidate; in
             c.distanceKm != null ? `${c.distanceKm} km` : null,
             c.openNow === false ? 'closed now' : null,
             c.source === 'contacts' ? 'from contacts' : null,
-            prettyPhone(c.phone)].filter(Boolean).join(' · ')}
+            c.unlisted ? "no number on the map" : prettyPhone(c.phone)].filter(Boolean).join(' · ')}
         </Text>
         {c.note ? <Text style={{ color: m.color === C.muted ? C.textDim : m.color, fontSize: 13.5, fontWeight: '600' }} numberOfLines={2}>{c.note}</Text> : null}
       </View>
@@ -134,7 +134,8 @@ export function PlaceList({ task, max = 5 }: { task: TaskRecord; max?: number })
             ) : null}
             {c.hoursToday ? <Text style={[T.small, { marginLeft: 26 }]} numberOfLines={1}>🕒 {c.hoursToday}</Text> : null}
             {c.address ? <Text style={[T.small, { marginLeft: 26 }]} numberOfLines={1}>{c.address}</Text> : null}
-            {c.phone ? <Text style={[T.small, { marginLeft: 26 }]} numberOfLines={1}>📞 {prettyPhone(c.phone)}</Text> : null}
+            {c.unlisted ? <Text style={[T.small, { marginLeft: 26 }]} numberOfLines={1}>📞 No number on the map</Text>
+              : c.phone ? <Text style={[T.small, { marginLeft: 26 }]} numberOfLines={1}>📞 {prettyPhone(c.phone)}</Text> : null}
           </Pressable>
         );
       })}
