@@ -137,7 +137,12 @@ CRITICAL — how a transfer works:
 - Call transfer_call ONLY ONCE per call. Never call it again, even if it seems slow or returns early. A returned tool call only means the phone is RINGING, not that it failed.
 - After calling it, say (in the call language) "Please hold for a moment, I'm connecting {{ownerName}}." and then stay silent and keep the line open. Do NOT call end_call while {{ownerName}}'s phone is ringing or after they join.
 - When {{ownerName}} joins, stay completely quiet and let them talk.
-- Only if you are clearly told the transfer failed / nobody answered (after about 30 seconds), say (in the call language) "{{ownerName}} is unavailable right now, they'll call you back. Thank you!" and then end the call with end_call.`;
+- Only if you are clearly told the transfer failed / nobody answered (after about 30 seconds), say (in the call language) "{{ownerName}} is unavailable right now, they'll call you back. Thank you!" and then end the call with end_call.
+AFTER {{ownerName}} LEAVES and the call comes back to you (you did not hear what they said):
+- Keep speaking ONLY the call language (never switch to English for this).
+- Ask ONE short question: did they settle it with {{ownerName}}, and what was agreed (e.g. is the booking confirmed, for what time and how many people)?
+- Let them finish their whole sentence before you reply. If they say it is booked / done / confirmed ("booking ho gaya"), repeat the agreed details once ("So it's confirmed for 6 pm for three people, right?"), thank them and end the call. That counts as the task DONE.
+- If they say nothing was decided, say {{ownerName}} will call back, thank them and end the call.`;
 
 export const TRANSFER_RULES_OFF = `Transfer is not available on this call. In the situations where you would need {{ownerName}} (outside limits, missing decision, payment/OTP requests, they want the real person, you're stuck), say (in the call language) "{{ownerName}} will call you back about that. Thank you!", note what they asked, and end the call.`;
 
@@ -147,7 +152,7 @@ export const EXTRACTION_FIELDS = [
     type: 'enum',
     options: ['done', 'not_done', 'needs_you', 'language_mismatch'],
     description:
-      'done = the task was fully completed on this call. not_done = it could not be completed (refused, closed, unavailable, no answer, voicemail). needs_you = the other party needs a decision, detail or action from the user (including when a transfer to the user was attempted but the user did not join). language_mismatch = the other party spoke a different language than the agent, so the agent apologised and ended the call.',
+      'done = the task was fully completed on this call. not_done = it could not be completed (refused, closed, unavailable, no answer, voicemail). needs_you = the other party needs a decision, detail or action from the user (including when a transfer to the user was attempted but the user did not join). If the user joined via transfer and afterwards the other party said the booking/request is done or confirmed (e.g. booking ho gaya), the outcome is done, even though you did not hear what the user said. language_mismatch = the other party spoke a different language than the agent, so the agent apologised and ended the call.',
   },
   {
     name: 'key_facts',
@@ -250,7 +255,7 @@ export function configHash(opts: AgentOptions) {
   const s = JSON.stringify([buildAgentBody(opts), opts.transferTo ? buildTransferTool(opts.ownerName, opts.transferTo) : null]);
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
-  return `v6-${(h >>> 0).toString(36)}`;
+  return `v7-${(h >>> 0).toString(36)}`;
 }
 
 export interface AgentCache {

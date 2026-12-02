@@ -101,7 +101,8 @@ async function llmReport(t: TaskRecord, calls: CallBundle[], s: Settings, fallba
     const tx = (c?.transcript ?? []).map((l) => `${l.role === 'agent' ? 'AGENT' : l.role === 'them' ? 'THEM' : 'SYSTEM'}: ${l.text}`).join('\n').slice(-2500);
     return `CALL ${i + 1} — ${b.name} ${b.phone}\nresult: ${b.state}; answered: ${!!c?.answeredAt}; duration: ${c?.durationSec ?? 0}s\n` +
       `transfer to owner: ${c?.transfer ? `${c.transfer.status}${c.transfer.failureCause ? ' (' + c.transfer.failureCause + ')' : ''}` : 'none'}\n` +
-      `summary: ${c?.summary ?? '-'}\nfacts: ${(c?.facts ?? []).join('; ') || '-'}\nquestion for owner: ${c?.questionForUser ?? '-'}\ntranscript:\n${tx || '-'}`;
+      `summary: ${c?.summary ?? '-'}\nfacts: ${(c?.facts ?? []).join('; ') || '-'}\nquestion for owner: ${c?.questionForUser ?? '-'}\ntranscript:\n${tx || '-'}` +
+      (c?.heardText ? `\nfull recording (includes the part where the owner was connected; trust it over the transcript): ${c.heardText.slice(-2500)}` : '');
   }).join('\n\n');
   const sys = `You write the final report of a phone task an AI assistant did for ${s.ownerName || 'the owner'}. Be factual: use only what the calls show. Return ONLY minified JSON:
 {"disposition": one of ${DISPOSITIONS.join('|')},

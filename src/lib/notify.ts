@@ -10,7 +10,7 @@ export async function initNotifications() {
   if (!ok || ready) return;
   ready = true;
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+    handleNotification: async (n) => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: n.request.identifier.startsWith('task-result-'), shouldSetBadge: false }),
   });
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('calls', {
@@ -18,6 +18,13 @@ export async function initNotifications() {
     });
     await Notifications.setNotificationChannelAsync('results', {
       name: 'Call results', importance: Notifications.AndroidImportance.HIGH,
+    });
+    // Task finished (booked / failed / needs you). A NEW channel id: Android never raises the
+    // importance of an existing channel, and this one must pop up on screen with sound.
+    await Notifications.setNotificationChannelAsync('task-done', {
+      name: 'Task finished', description: 'Pops up when a call task is booked, done or failed.',
+      importance: Notifications.AndroidImportance.MAX, vibrationPattern: [0, 250, 150, 250], sound: 'default',
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC, enableVibrate: true, showBadge: true,
     });
     await Notifications.setNotificationChannelAsync('reminders', {
       name: 'Reminders', importance: Notifications.AndroidImportance.MAX,
@@ -47,8 +54,8 @@ export async function notifyResult(taskId: string, title: string, body: string) 
   await Notifications.dismissNotificationAsync(`task-${taskId}`).catch(() => {});
   await Notifications.scheduleNotificationAsync({
     identifier: `task-result-${taskId}`,
-    content: { title, body, data: { taskId } },
-    trigger: Platform.OS === 'android' ? { channelId: 'results' } as any : null,
+    content: { title, body, data: { taskId }, sound: 'default', priority: Notifications.AndroidNotificationPriority.MAX },
+    trigger: Platform.OS === 'android' ? { channelId: 'task-done' } as any : null,
   }).catch(() => {});
 }
 

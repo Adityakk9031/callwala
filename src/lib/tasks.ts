@@ -22,6 +22,7 @@ export interface Candidate {
   hoursToday?: string; // e.g. "Tuesday: 10:00 AM – 8:00 PM"
   priceLevel?: string; // e.g. "₹₹"
   kind?: string; // e.g. "Dental clinic"
+  youJoined?: boolean; // you were connected into this call (transfer completed)
   unlisted?: boolean; // the map had no number (demo mode calls the demo phone instead)
   state: CandidateState;
   callId?: string;

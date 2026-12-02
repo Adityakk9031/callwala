@@ -3,7 +3,7 @@
 // Runs in the app (no server). If the app is closed mid-task it resumes when reopened.
 import { getSettings, type Settings } from './settings';
 import { getCall } from './history';
-import { endCall, refreshCall, startCall } from './service';
+import { endCall, recheckCall, refreshCall, startCall } from './service';
 import { friendlyError, SpekoError } from './speko/client';
 import { MAX_CALL_SECONDS } from './speko/agent';
 import { estimateCost } from './speko/cost';
@@ -261,8 +261,10 @@ export async function runTask(taskId: string, deadline?: number) {
       if (!active) {
         const attempted = t.candidates.filter((c) => c.callId || c.state === 'failed').length;
         const booked = t.candidates.some((c) => c.state === 'done');
+        // You already talked to a place yourself (transfer): never ring the next one behind your back.
+        const youTalked = t.candidates.some((c) => c.youJoined);
         const next = t.candidates.find((c) => c.state === 'queued');
-        if ((t.mode === 'book' && booked) || attempted >= t.maxCalls || !next) {
+        if ((t.mode === 'book' && (booked || youTalked)) || attempted >= t.maxCalls || !next) {
           await finishTask(taskId);
           return;
         }
@@ -303,8 +305,14 @@ export async function runTask(taskId: string, deadline?: number) {
       }
       const fresh = await refreshCall(s, rec).catch(() => rec);
       if (isFinished(fresh)) {
-        const st = candidateState(fresh);
-        await patchCandidate(taskId, active.id, { state: st, note: noteFor(fresh, st) });
+        let done = fresh;
+        const joined = fresh.transfer?.status === 'completed';
+        if (joined && !fresh.heardChecked) {
+          await notifyProgress(taskId, `Callwala · ${t.title}`, L(t, `Checking what you agreed with ${active.name}…`, `${active.name} से क्या तय हुआ, जाँच रहा हूँ…`));
+          done = await recheckCall(s, fresh).catch(() => fresh);
+        }
+        const st = candidateState(done);
+        await patchCandidate(taskId, active.id, { state: st, note: noteFor(done, st), youJoined: joined || undefined });
         continue;
       }
       await sleep(2000);
@@ -357,7 +365,9 @@ async function finishTask(taskId: string) {
   // A call-back / needs-you report means the task needs you even if a call "completed".
   if (report && ['callback_promised', 'needs_you'].includes(report.disposition)) status = 'needs_you';
   await patchTask(taskId, { status, summary: report?.headline ?? summary, report, reminderIds });
-  const head = status === 'done' ? '✅' : status === 'needs_you' ? L(t, '✋ Needs you:', '✋ आपकी ज़रूरत:') : '❌';
+  const head = status === 'done'
+    ? (t.mode === 'book' ? L(t, '✅ Booked:', '✅ बुक हो गया:') : L(t, '✅ Done:', '✅ हो गया:'))
+    : status === 'needs_you' ? L(t, '✋ Needs you:', '✋ आपकी ज़रूरत:') : L(t, "❌ Couldn't do it:", '❌ नहीं हो पाया:');
   const firstStep = report?.nextSteps.find((n) => n.priority === 'high');
   await notifyResult(taskId, `${head} ${t.title}`, `${report?.headline ?? summary}${firstStep ? `
 ${L(t, 'Next', 'अगला काम')}: ${firstStep.text}` : ''}`);

@@ -7,6 +7,7 @@ import { isFinished, type CallRecord, type LangKey } from './speko/types';
 import { mockSnapshot } from './mock';
 import { listCalls, patchCall, upsertCall } from './history';
 import type { Settings } from './settings';
+import { judgeCall, transcribeRecording } from './heard';
 
 export interface NewCall {
   task: string;
@@ -130,4 +131,31 @@ export async function recordingUrl(settings: Settings, rec: CallRecord) {
 
 export async function testKey(apiKey: string) {
   await makeClient(apiKey).req('GET', '/v1/agents');
+}
+
+/**
+ * A call you were connected into: the live transcript misses what was said while you were on, and
+ * can cut off the business's last words. Transcribe the whole recording and re-judge the outcome.
+ * Returns the (maybe updated) record; `heardChecked` is set once it ran or was given up.
+ */
+export async function recheckCall(settings: Settings, rec: CallRecord): Promise<CallRecord> {
+  if (rec.heardChecked || rec.mock || !settings.apiKey) return rec;
+  if (rec.transfer?.status !== 'completed' || rec.outcome === 'done' || rec.outcome === 'language_mismatch') {
+    return (await patchCall(rec.id, { heardChecked: true })) ?? rec;
+  }
+  let text: string | undefined;
+  // The recording is usually ready a few seconds after the call ends.
+  for (let i = 0; i < 8 && text === undefined; i++) {
+    text = await transcribeRecording(settings.apiKey, rec).catch(() => undefined);
+    if (text === undefined) await new Promise((r) => setTimeout(r, 8000));
+  }
+  const heard = text ? await judgeCall(settings.apiKey, rec, text).catch(() => undefined) : undefined;
+  const patch: Partial<CallRecord> = { heardChecked: true, heardText: text || undefined };
+  if (heard) {
+    patch.outcome = heard.outcome;
+    if (heard.summary) patch.summary = heard.summary;
+    if (heard.facts?.length) patch.facts = heard.facts;
+    patch.questionForUser = heard.outcome === 'needs_you' ? heard.question ?? rec.questionForUser : '';
+  }
+  return (await patchCall(rec.id, patch)) ?? rec;
 }

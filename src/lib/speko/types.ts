@@ -64,6 +64,10 @@ export interface CallRecord {
   hasRecording?: boolean;
   reportReady?: boolean;
   error?: string;
+  /** Full-recording transcript, made after a call you were connected into (see lib/heard.ts). */
+  heardText?: string;
+  /** True once that re-check ran (or was given up), so it runs once per call. */
+  heardChecked?: boolean;
 }
 
 export const isFinished = (c: Pick<CallRecord, 'phase' | 'reportReady' | 'mock'>) =>
