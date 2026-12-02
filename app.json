@@ -3,7 +3,7 @@
     "name": "Callwala",
     "slug": "callwala",
     "scheme": "callwala",
-    "version": "1.9.8",
+    "version": "1.9.9",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -28,7 +28,7 @@
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
       ],
-      "versionCode": 24
+      "versionCode": 25
     },
     "web": {
       "favicon": "./assets/favicon.png",

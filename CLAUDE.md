@@ -46,7 +46,8 @@ transcript and recording.
 - While the owner is bridged in, Speko's transcript has no turns (agent not listening) and the
   recording keeps only the business side. So after a completed transfer the app transcribes the
   whole recording (Speko /v1/transcribe accepts the Ogg/Opus file) and Speko's LLM re-judges the
-  outcome (`src/lib/heard.ts`). Book mode never dials the next place once the owner joined a call.
+  outcome (`src/lib/heard.ts`). Book mode stops only when a booking is confirmed (incl. one the
+  owner confirmed during the transfer); if not confirmed, the next place is called after the call ends.
 
 ### App flow (voice-first, owner-approved Dec 2026)
 - The home screen is a voice assistant: the owner says/types a request, Callwala

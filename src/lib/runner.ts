@@ -162,6 +162,7 @@ function noteFor(rec: CallRecord, st: CandidateState) {
   if (st === 'no_answer') return 'No answer';
   if (st === 'hung_up') return 'Hung up (maybe because it was an AI)';
   if (st === 'failed') return rec.error ? friendlyError(new Error(rec.error)) : 'Call failed';
+  if (st === 'done') return rec.summary?.split(/(?<=[.!?।])\s/)[0] || rec.facts?.[0] || '';
   return rec.questionForUser || rec.facts?.[0] || rec.summary?.split(/(?<=[.!?।])\s/)[0] || '';
 }
 
@@ -260,11 +261,11 @@ export async function runTask(taskId: string, deadline?: number) {
 
       if (!active) {
         const attempted = t.candidates.filter((c) => c.callId || c.state === 'failed').length;
+        // Book mode stops ONLY when a place confirmed (also when you confirmed it yourself after a
+        // transfer: the full recording is re-checked first). Otherwise the next place is called.
         const booked = t.candidates.some((c) => c.state === 'done');
-        // You already talked to a place yourself (transfer): never ring the next one behind your back.
-        const youTalked = t.candidates.some((c) => c.youJoined);
         const next = t.candidates.find((c) => c.state === 'queued');
-        if ((t.mode === 'book' && (booked || youTalked)) || attempted >= t.maxCalls || !next) {
+        if ((t.mode === 'book' && booked) || attempted >= t.maxCalls || !next) {
           await finishTask(taskId);
           return;
         }
