@@ -4,6 +4,7 @@ import { LANG_KEYS, toLangKey } from './speko/agent';
 import type { LangKey } from './speko/types';
 import type { Settings } from './settings';
 import { isE164, toE164 } from './format';
+import { looksHindi } from './lang';
 
 export type IntentAction = 'find_and_call' | 'call_contact' | 'call_number' | 'chat' | 'clarify';
 
@@ -13,6 +14,7 @@ export interface Intent {
   question?: string; // for clarify
   title: string; // short label, e.g. "Car wash · 1 pm"
   goal: string; // instructions for the phone agent, English
+  opener?: string; // what the phone agent says right after "Hi, I'm an AI assistant…", in the CALL language
   searchQuery?: string; // business type to search, e.g. "car wash"
   searchArea?: string; // place to search in, if you named one ("in Koramangala")
   remember?: { ownerName?: string; car?: string; homeArea?: string; aboutMe?: string }; // facts to save to your profile
@@ -50,6 +52,7 @@ Return ONLY one minified JSON object, no markdown, with these keys:
  "question": if action is clarify, the single most important missing detail as a question,
  "title": 2-5 word label like "Car wash · 1 pm",
  "goal": instructions for the phone agent in English, second person, specific: what to book/ask, date+time, quantities, and any user details needed (e.g. car model). Never grant leeway the user did not give: if the exact time/thing is unavailable, the agent notes the alternatives offered and does not accept them. For mode "ask": collect the answer and do NOT book or commit.,
+ "opener": for calling actions, ONE short polite sentence the phone agent says to the business right after introducing itself, in the CALL language (callLanguage; Hindi → Devanagari), stating the request plainly with the key details, e.g. "I'd like to book a table for 4 people tonight at 8 pm — is that possible?" or "मुझे आज शाम 5 बजे कार वॉश बुक करनी है, क्या जगह है?". No names of the business, no greetings,
  "searchQuery": business type to search on maps (e.g. "car wash", "dentist"), for find_and_call,
  "searchArea": area/city to search in if the user named one, else "",
  "remember": object of NEW facts about the user stated in this conversation, to save for next time: {"ownerName"?, "car"?, "homeArea"?, "aboutMe"?} (only keys the user actually said),
@@ -88,6 +91,7 @@ function normalise(raw: any, s: Settings): Intent {
     question: raw?.question ? String(raw.question) : action === 'call_number' && !phone ? 'What number should I call?' : undefined,
     title: String(raw?.title ?? 'Call').slice(0, 60),
     goal: String(raw?.goal ?? '').trim(),
+    opener: raw?.opener ? String(raw.opener).trim().slice(0, 240) : undefined,
     searchQuery: raw?.searchQuery ? String(raw.searchQuery) : undefined,
     contactName: raw?.contactName ? String(raw.contactName) : undefined,
     contactAliases: Array.isArray(raw?.contactAliases) ? raw.contactAliases.filter((x: unknown) => typeof x === 'string' && x.trim()).slice(0, 8) : undefined,
@@ -132,7 +136,12 @@ async function planOnce(s: Settings, history: ChatTurn[], location: string | und
       reasoning_effort: 'none',
       temperature: 0.2,
       max_tokens: 600,
-      messages: [{ role: 'system', content: systemPrompt(s, location) }, ...history.slice(-8)],
+      messages: [
+        { role: 'system', content: systemPrompt(s, location) },
+        ...history.slice(-8),
+        // Explicit, because the model drifts into Hindi after a Hindi chat even when you switch to English.
+        { role: 'system', content: `Write "reply" and "question" in ${looksHindi(history[history.length - 1]?.content ?? '', s.voiceLang) ? 'Hindi (Devanagari script)' : 'English'}. "opener" is in the CALL language.` },
+      ],
     }),
   });
   clearTimeout(timer);
@@ -222,6 +231,9 @@ export function planMock(s: Settings, text: string): Intent {
       : `Okay, I'll find ${query} places near you and call them${when ? ` for${when.replace(' at', '')}` : ''}.`,
     title: `${label}${time.label ? ' · ' + time.label : ''}`,
     goal,
+    opener: lang === 'hi'
+      ? (ask ? `मुझे ${query} के दाम और उपलब्धता के बारे में पूछना था।` : `मुझे ${time.label ? time.label + ' के लिए ' : 'आज '}${query} की बुकिंग करनी है, क्या जगह है?`)
+      : (ask ? `I'm calling to ask about ${query} prices and availability.` : `I'd like to book a ${query} appointment${when || ' today'}. Is that possible?`),
     searchQuery: query,
     mode: ask ? 'ask' : 'book',
     callLanguage: lang,

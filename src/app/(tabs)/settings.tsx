@@ -22,6 +22,7 @@ export default function SettingsScreen() {
   const [phone, setPhone] = useState('');
   const [gkey, setGkey] = useState('');
   const [demo, setDemo] = useState('');
+  const [name, setName] = useState('');
   const [showG, setShowG] = useState(false);
   const [status, setStatus] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,6 +33,7 @@ export default function SettingsScreen() {
     setPhone(settings.ownerPhone);
     setGkey(settings.placesKey);
     setDemo(settings.demoNumber);
+    setName(settings.ownerName);
   }, [loaded]);
 
   const phoneE164 = phone ? toE164(phone) : '';
@@ -39,7 +41,7 @@ export default function SettingsScreen() {
   const demoE164 = demo.trim() ? toE164(demo) : '';
   const demoErr = demo.trim() && !isE164(demoE164) ? 'Use a full number, e.g. +91 98765 43210'
     : demoE164 && demoE164 === phoneE164 ? 'Use a different phone than your transfer number' : undefined;
-  const dirty = key.trim() !== settings.apiKey || phoneE164 !== settings.ownerPhone || gkey.trim() !== settings.placesKey || demoE164 !== settings.demoNumber;
+  const dirty = key.trim() !== settings.apiKey || phoneE164 !== settings.ownerPhone || gkey.trim() !== settings.placesKey || demoE164 !== settings.demoNumber || name.trim() !== settings.ownerName;
 
   async function save() {
     if (phoneErr || demoErr) return;
@@ -49,7 +51,7 @@ export default function SettingsScreen() {
       if (key.trim()) await testKey(key.trim());
       // One tiny Places search proves the Google key works (API enabled, billing on).
       if (gkey.trim() && gkey.trim() !== settings.placesKey) await searchPlaces('pharmacy', gkey.trim(), null, 'New Delhi');
-      await update({ apiKey: key.trim(), ownerPhone: phoneE164, placesKey: gkey.trim(), demoNumber: demoE164, mockMode: false });
+      await update({ apiKey: key.trim(), ownerPhone: phoneE164, placesKey: gkey.trim(), demoNumber: demoE164, ownerName: name.trim(), mockMode: false });
       setStatus({ tone: 'success', text: 'Saved. Go back to the assistant and just talk.' });
     } catch (e) {
       setStatus({ tone: 'danger', text: friendlyError(e) });
@@ -72,6 +74,7 @@ export default function SettingsScreen() {
           secureTextEntry={!show} icon="key-outline"
           right={<IconButton icon={show ? 'eye-off-outline' : 'eye-outline'} label={show ? 'Hide key' : 'Show key'} onPress={() => setShow((s) => !s)} />}
         />
+        <Field label="Your name (said on every call)" value={name} onChangeText={setName} placeholder="e.g. Aditya" autoCapitalize="words" icon="person-outline" />
         <Field label="Your number (calls transfer here)" value={phone} onChangeText={setPhone} placeholder="+91 98765 43210" keyboardType="phone-pad"
           icon="call-outline" error={phoneErr} right={<ContactPickerButton onPick={(n) => setPhone(n)} />} />
       </Card>

@@ -12,6 +12,7 @@ export interface DialInput {
   flexibility?: string;
   language: LangKey;
   ownerName: string;
+  opener?: string;
   transferTo?: string;
   maxDurationSeconds?: number;
 }
@@ -36,7 +37,7 @@ export async function dial(speko: Speko, d: DialInput): Promise<{ id: string; ra
         languageName: lang.name,
         transferRules: fill(d.transferTo ? TRANSFER_RULES_ON : TRANSFER_RULES_OFF, d.ownerName),
       },
-      firstMessage: firstMessageFor(d.language, d.ownerName),
+      firstMessage: firstMessageFor(d.language, d.ownerName, d.opener),
       maxDurationSeconds: d.maxDurationSeconds ?? MAX_CALL_SECONDS,
       metadata: { app: 'callwala' },
     },

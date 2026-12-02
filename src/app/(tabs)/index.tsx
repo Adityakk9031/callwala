@@ -46,6 +46,7 @@ export default function Assistant() {
   const chatCreated = useRef(Date.now());
   const pendingRef = useRef<string | null>(null);
   const runRef = useRef(0); // bumped by Stop and by each new request
+  const nameFor = useRef<string | null>(null); // a request waiting for "what's your name?"
   const setPendingId = (id: string | null) => { pendingRef.current = id; setPendingIdState(id); };
   const scroller = useRef<any>(null);
   const viaVoice = useRef(false);
@@ -101,10 +102,13 @@ export default function Assistant() {
     return [...msgs.filter((m) => !m.taskId).slice(-6).map((m) => ({ role: m.role, content: m.text })), { role: 'user' as const, content: extra }];
   }
 
-  async function confirmPending(answer: 'yes' | 'no') {
+  async function confirmPending(answer: 'yes' | 'no', said = '') {
     const id = pendingRef.current ?? pendingId!;
     setPendingId(null);
-    const t = await getTask(id);
+    let t = await getTask(id);
+    // "yes, call after 5 minutes" → place it later instead of now.
+    const later = answer === 'yes' && t?.status === 'awaiting_confirm' ? delayMinutes(said) : null;
+    if (later && t) t = (await patchTask(id, { status: 'scheduled', scheduledFor: Date.now() + later * 60_000 })) ?? t;
     if (answer === 'yes' && t?.status === 'scheduled') {
       await askNotificationPermission();
       await confirmScheduled(id);
@@ -125,9 +129,10 @@ export default function Assistant() {
     }
   }
 
-  async function handle(textRaw: string) {
+  async function handle(textRaw: string, override?: Partial<typeof settings>, replay = false) {
     const text = textRaw.trim();
     if (!text) return;
+    const cfg = { ...settings, ...override };
     const run = ++runRef.current; // Stop bumps this; a stale run quietly gives up
     const stale = () => runRef.current !== run;
     // Background noise often transcribes as "mm", "hmm", "uh" — don't treat that as a request.
@@ -138,37 +143,56 @@ export default function Assistant() {
     // Reply in the language you just used. A bare "yes/ok" keeps the language of the conversation.
     if (!/^(yes|yeah|ok|okay|sure|no|haan|ha|nahi)[.!]*$/i.test(text)) hindi.current = looksHindi(text, lang);
     setReplyHindi(hindi.current);
-    push({ role: 'user', text });
+    if (!replay) push({ role: 'user', text });
+
+    // Answer to "what's your name?": save it, then carry on with the request that was waiting.
+    if (nameFor.current && !replay) {
+      const name = nameFrom(text);
+      const waiting = nameFor.current;
+      nameFor.current = null;
+      if (name) {
+        await update({ ownerName: name });
+        push({ role: 'assistant', text: tr(`Thanks, ${name}. I'll say I'm calling for you.`, `धन्यवाद ${name}, मैं बताऊँगा कि आपकी ओर से कॉल कर रहा हूँ।`) });
+        return handle(waiting, { ownerName: name }, true);
+      }
+    }
 
     if (pendingRef.current) {
       const yn = yesNo(text);
-      if (yn) return confirmPending(yn);
+      if (yn) return confirmPending(yn, text);
       setPendingId(null); // treat as a new request
     }
 
-    if (!settings.mockMode && !settings.apiKey) {
+    if (!cfg.mockMode && !cfg.apiKey) {
       return say(tr('Add your Speko API key and your phone number above, then just talk to me.', 'ऊपर अपनी Speko API key और फ़ोन नंबर डालिए, फिर बस मुझसे बात कीजिए।'));
     }
 
     voice.setThinking(true);
     try {
       // Location was fetched in the background; wait at most 1.5 s for it.
-      const here = settings.mockMode ? null : await withTimeout(prefetchHere(), 1500, null);
-      const intent = settings.mockMode ? planMock(settings, text) : await planWithLLM(settings, history(text), here?.label);
+      const here = cfg.mockMode ? null : await withTimeout(prefetchHere(), 1500, null);
+      const intent = cfg.mockMode ? planMock(cfg, text) : await planWithLLM(cfg, history(text), here?.label);
       if (stale()) return;
       voice.setThinking(false);
       if (intent.remember && Object.keys(intent.remember).length) await update(intent.remember);
 
       if (intent.action === 'chat') return say(intent.reply);
       if (intent.action === 'clarify') return say(intent.question || intent.reply, true);
+      // The call opens with "calling on behalf of <your name>" — ask once, then it's remembered.
+      if (!(intent.remember?.ownerName || cfg.ownerName)) {
+        nameFor.current = text;
+        return say(tr("Before I call: what's your name? I'll tell them who I'm calling for.", 'कॉल से पहले: आपका नाम क्या है? मैं उन्हें बताऊँगा कि किसकी ओर से कॉल कर रहा हूँ।'), true);
+      }
+      // The model sometimes answers in the wrong language; then use a plain line in yours.
+      if (/[ऀ-ॿ]/.test(intent.reply) !== hindi.current) intent.reply = tr(`Okay: ${intent.title}.`, `ठीक है: ${intent.title}।`);
 
       if (intent.action === 'find_and_call' && intent.searchQuery) {
         push({ role: 'assistant', text: tr(`Looking for ${intent.searchQuery} near you…`, `आपके पास ${intent.searchQuery} ढूँढ रहा हूँ…`) });
       }
       voice.setThinking(true);
-      const near = intent.action === 'find_and_call' && !settings.mockMode ? (here ?? (await withTimeout(prefetchHere(), 8000, null))) : null;
+      const near = intent.action === 'find_and_call' && !cfg.mockMode ? (here ?? (await withTimeout(prefetchHere(), 8000, null))) : null;
       if (stale()) return;
-      const task = await createTask(intent, { ...settings, ...(intent.remember ?? {}) }, text, near);
+      const task = await createTask(intent, { ...cfg, ...(intent.remember ?? {}) }, text, near);
       if (stale()) { await cancelTask(task.id); return; }
       await patchTask(task.id, { chatId: chatId.current });
       voice.setThinking(false);
@@ -177,11 +201,11 @@ export default function Assistant() {
       if (task.status === 'scheduled') {
         const when = fmtIn(task.scheduledFor!);
         const who = task.candidates.slice(0, task.maxCalls).map((c) => c.name).join(', ');
-        const cost = task.mock ? '' : ` ($${taskMaxCost(task, settings).toFixed(2)} ${tr('max', 'तक')})`;
+        const cost = task.mock ? '' : ` ($${taskMaxCost(task, cfg).toFixed(2)} ${tr('max', 'तक')})`;
         setPendingId(task.id);
         return say(tr(`I'll call ${who} ${when}${cost}. Okay?`, `मैं ${who} को ${when} कॉल करूँगा${cost}। ठीक है?`), true);
       }
-      const cost = taskMaxCost(task, settings);
+      const cost = taskMaxCost(task, cfg);
       const names = task.candidates.slice(0, task.maxCalls).map((c) => c.name);
       const price = task.mock ? '' : ` ($${cost.toFixed(2)})`;
       const line = hindi.current
@@ -409,6 +433,7 @@ function SetupCard() {
   const { update } = useSettings();
   const [key, setKey] = useState('');
   const [phone, setPhone] = useState('');
+  const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   async function save() {
@@ -417,13 +442,14 @@ function SetupCard() {
     setBusy(true); setErr(null);
     try {
       await testKey(key.trim());
-      await update({ apiKey: key.trim(), ownerPhone: num, mockMode: false });
+      await update({ apiKey: key.trim(), ownerPhone: num, ...(name.trim() ? { ownerName: name.trim() } : {}), mockMode: false });
     } catch (e) { setErr(friendlyError(e)); } finally { setBusy(false); }
   }
   return (
     <Card glow style={{ gap: S.md }}>
       <Text style={T.h2}>Quick setup</Text>
       <Field label="Speko API key" value={key} onChangeText={setKey} placeholder="sk_live_…" autoCapitalize="none" autoCorrect={false} secureTextEntry icon="key-outline" />
+      <Field label="Your name (said on every call)" value={name} onChangeText={setName} placeholder="e.g. Aditya" autoCapitalize="words" icon="person-outline" />
       <Field label="Your number (calls transfer here)" value={phone} onChangeText={setPhone} placeholder="+91 98765 43210" keyboardType="phone-pad" icon="call-outline" />
       {err ? <Banner tone="danger" title="Problem">{err}</Banner> : null}
       <Button title="Save & start" icon="checkmark" loading={busy} disabled={!key.trim()} onPress={save} />
@@ -441,4 +467,30 @@ function LevelBars({ level }: { level: number }) {
       ))}
     </View>
   );
+}
+
+/** "my name is Aditya" / "मेरा नाम आदित्य है" / "Aditya" → "Aditya". */
+function nameFrom(text: string): string | null {
+  let t = text.trim().replace(/[.!?।,]+$/g, '');
+  t = t.replace(/^(?:(?:hi|hello|ok|okay)[, ]+)?(?:my name is|my name's|name is|i am|i'm|this is|it's|call me|mera naam|mera name|मेरा नाम|मैं|naam)\s+/i, '');
+  t = t.replace(/\s+(?:hai|hain|he|है|हूँ|हूं|hoon|hu)$/i, '').trim();
+  const words = t.split(/\s+/).filter(Boolean);
+  if (!words.length || words.length > 3 || /\d/.test(t)) return null;
+  return words.map((w) => (/^[a-z]/i.test(w) ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
+}
+
+const NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, ten: 10, fifteen: 15, twenty: 20, thirty: 30, 'ek': 1, 'teen': 3, 'paanch': 5, 'panch': 5, 'das': 10, 'एक': 1, 'दो': 2, 'तीन': 3, 'पाँच': 5, 'पांच': 5, 'दस': 10 };
+/** "after five" / "in 10 minutes" / "5 minute baad" / "एक घंटे बाद" → minutes to wait, else null. */
+function delayMinutes(text: string): number | null {
+  const t = text.toLowerCase();
+  if (/(?:after|in)\s+(?:an|one|1)\s+hour/.test(t)) return 60;
+  if (/(?:after|in)\s+half\s+an\s+hour|aadhe\s+ghante|आधे\s+घंटे/.test(t)) return 30;
+  const m =t.match(/(?:after|in)\s+(\d+|[a-z]+)\s*(min|mins|minute|minutes|hour|hours|hr|hrs)?(?![a-z])/)
+    ?? t.match(/(\d+|[a-z]+|[ऀ-ॿ]+)\s*(min|mins|minute|minutes|minat|मिनट|hour|hours|ghante|ghanta|घंटे|घंटा)\s*(?:baad|bad|बाद|later)/);
+  if (!m) return null;
+  const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUM[m[1]];
+  if (!n) return null;
+  const hours = /hour|hr|ghant|घंट/.test(m[2] ?? '');
+  const mins = hours ? n * 60 : n;
+  return mins >= 1 && mins <= 24 * 60 ? mins : null;
 }

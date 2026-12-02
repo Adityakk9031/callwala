@@ -71,3 +71,4 @@ scripts/.agent.json
 .gradle/
 # Local Claude Code settings
 .claude/
+scripts/.tmp/

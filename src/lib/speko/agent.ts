@@ -26,6 +26,21 @@ export const LANGUAGES: Record<LangKey, { code: string; name: string; native: st
 
 export const LANG_KEYS = Object.keys(LANGUAGES) as LangKey[];
 
+/** Said when the other side stays silent (Speko idle check-ins), in the call language. */
+export const IDLE: Record<LangKey, [string, string]> = {
+  en: ['Hello, can you hear me?', "Sorry, I can't hear you. We'll call back later. Goodbye!"],
+  hi: ['हैलो, क्या आपको मेरी आवाज़ आ रही है?', 'माफ़ कीजिए, आपकी आवाज़ नहीं आ रही। हम बाद में फिर कॉल करेंगे। धन्यवाद!'],
+  ta: ['ஹலோ, நான் பேசுவது கேட்கிறதா?', 'மன்னிக்கவும், உங்கள் குரல் கேட்கவில்லை. பிறகு மீண்டும் அழைக்கிறோம். நன்றி!'],
+  te: ['హలో, నా మాట వినిపిస్తోందా?', 'క్షమించండి, మీ మాట వినిపించడం లేదు. తర్వాత మళ్ళీ కాల్ చేస్తాము. ధన్యవాదాలు!'],
+  mr: ['हॅलो, माझा आवाज येतोय का?', 'माफ करा, तुमचा आवाज येत नाही. आम्ही नंतर पुन्हा कॉल करू. धन्यवाद!'],
+  kn: ['ಹಲೋ, ನನ್ನ ಧ್ವನಿ ಕೇಳಿಸುತ್ತಿದೆಯೇ?', 'ಕ್ಷಮಿಸಿ, ನಿಮ್ಮ ಧ್ವನಿ ಕೇಳಿಸುತ್ತಿಲ್ಲ. ನಂತರ ಮತ್ತೆ ಕರೆ ಮಾಡುತ್ತೇವೆ. ಧನ್ಯವಾದಗಳು!'],
+  es: ['Hola, ¿me escucha?', 'Perdone, no le escucho. Le llamaremos más tarde. ¡Adiós!'],
+  fr: ["Allô, vous m'entendez ?", 'Désolé, je ne vous entends pas. Nous rappellerons plus tard. Au revoir !'],
+  de: ['Hallo, können Sie mich hören?', 'Entschuldigung, ich kann Sie nicht hören. Wir rufen später zurück. Auf Wiederhören!'],
+  ja: ['もしもし、聞こえますか？', '申し訳ありません、お声が聞こえません。後ほどおかけ直しします。失礼します。'],
+  ar: ['مرحبًا، هل تسمعني؟', 'عذرًا، لا أستطيع سماعك. سنعاود الاتصال لاحقًا. مع السلامة!'],
+};
+
 /** ISO 639-1 / BCP-47 / English name -> our LangKey, if we support it. */
 export function toLangKey(v: string | undefined | null): LangKey | undefined {
   if (!v) return undefined;
@@ -68,12 +83,16 @@ export function intentLanguage(lang: LangKey, to: string) {
 }
 
 /** Hard rule: the call opens with the AI disclosure, spoken in the call language. */
-export function firstMessageFor(lang: LangKey, ownerName: string) {
-  return LANGUAGES[lang].hello.split('{{ownerName}}').join(ownerName);
+export function firstMessageFor(lang: LangKey, ownerName: string, opener?: string) {
+  // The request goes in the opening line too, so the call never sits in silence after "Hi".
+  const hello = LANGUAGES[lang].hello.split('{{ownerName}}').join(ownerName);
+  const o = opener?.trim();
+  return o ? `${hello} ${o}` : hello;
 }
 
 export const SYSTEM_PROMPT = `You are Callwala, an AI phone assistant making an outbound call on behalf of {{ownerName}}.
-You already introduced yourself as an AI assistant in your first message.
+Your first message already introduced you as an AI assistant and may already have stated the request. Don't repeat the introduction. If they only say hello, ask who is speaking or what this is about, state the request in one short sentence.
+If you hear nothing after your opening, say the request again once, briefly.
 
 TASK: {{task}}
 FLEXIBILITY (limits you may decide within, without asking): {{flexibility}}
@@ -155,6 +174,7 @@ export const EXTRACTION_FIELDS = [
 
 export interface AgentOptions {
   ownerName: string;
+  language?: LangKey; // idle check-ins are spoken in the call language
   transferTo?: string; // E.164; when set, the transfer_call tool is enabled
 }
 
@@ -210,6 +230,15 @@ export function buildAgentBody(_opts: AgentOptions) {
       holdTimeoutSeconds: 120,
     },
     llmOptions: { temperature: 0.3, maxTokens: 180 }, // short spoken replies = faster responses
+    // If they stay silent (or their audio doesn't reach us), check in instead of sitting in silence, then hang up.
+    idleRePrompts: {
+      enabled: true,
+      initialDelayMs: 14000, // from answer: covers waitForCallee + the opening line
+      delayMs: 8000,
+      maxPrompts: 2,
+      messages: IDLE[_opts.language ?? 'en'],
+      hangupOnExhausted: true,
+    },
     maxDurationSeconds: MAX_CALL_SECONDS,
     ringTimeoutSeconds: 30,
     extractionFields: EXTRACTION_FIELDS,
@@ -221,7 +250,7 @@ export function configHash(opts: AgentOptions) {
   const s = JSON.stringify([buildAgentBody(opts), opts.transferTo ? buildTransferTool(opts.ownerName, opts.transferTo) : null]);
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
-  return `v5-${(h >>> 0).toString(36)}`;
+  return `v6-${(h >>> 0).toString(36)}`;
 }
 
 export interface AgentCache {

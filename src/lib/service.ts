@@ -15,6 +15,7 @@ export interface NewCall {
   toName?: string;
   language: LangKey;
   ownerName: string;
+  opener?: string; // the request, said in the opening line
   taskId?: string;
   mockScenario?: CallRecord['mockScenario'];
 }
@@ -60,7 +61,7 @@ export async function startCall(settings: Settings, input: NewCall): Promise<Cal
 
   if (!settings.apiKey) throw new Error('Add your Speko API key in Settings first.');
   const speko = makeClient(settings.apiKey);
-  const agentId = await ensureAgent(speko, { ownerName: base.ownerName, transferTo }, agentCache(settings.apiKey));
+  const agentId = await ensureAgent(speko, { ownerName: base.ownerName, transferTo, language: input.language }, agentCache(settings.apiKey));
   const { toName: _n, taskId: _t, mockScenario: _m, ...dialInput } = input;
   const { id } = await dial(speko, { agentId, ...dialInput, ownerName: base.ownerName, transferTo });
   const rec: CallRecord = { ...base, id, createdAt: Date.now() };

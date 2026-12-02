@@ -11,6 +11,7 @@ import { registerJobQueue } from '@/lib/jobs'; // also defines the background jo
 import { initNotifications, onNotificationOpen } from '@/lib/notify';
 import { onVoiceBusy, requestListen } from '@/lib/bus';
 import { useWakeWord } from '@/lib/wake';
+import { useTasks } from '@/lib/tasks';
 import { C } from '@/lib/theme';
 
 /** On app open / return to foreground: refresh unfinished calls and continue any task mid-way. */
@@ -50,12 +51,14 @@ function WakeWordHost() {
   const { settings, loaded } = useSettings();
   const [busy, setBusy] = useState(false);
   useEffect(() => onVoiceBusy(setBusy), []);
+  // Never hold the microphone while a call is running (the call may ring this same phone).
+  const calling = !!useTasks()?.some((t) => t.status === 'calling');
   useWakeWord({
     enabled: loaded && settings.wakeEnabled,
     accessKey: settings.picovoiceKey,
     keywordPath: settings.wakeKeywordPath || undefined,
     builtin: settings.wakeBuiltin,
-    paused: busy,
+    paused: busy || calling,
     onWake: () => {
       router.navigate('/');
       requestListen();

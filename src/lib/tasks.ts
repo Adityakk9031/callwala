@@ -78,6 +78,7 @@ export interface TaskRecord {
   utterance?: string; // what you said
   title: string; // short label, e.g. "Car wash · 1 pm"
   goal: string; // instructions for the calling agent (English)
+  opener?: string; // one sentence said right after the AI introduction, in the call language
   category?: string; // search query, e.g. "car wash"
   flexibility?: string;
   language: LangKey; // language the agent speaks on the calls
