@@ -17,9 +17,9 @@ const TTS_VOICE = '1LdBU508nR8vgkGDFHqP';
 const hasDevanagari = (t: string) => /[ऀ-ॿ]/.test(t);
 const RATE = 16000;
 const MIN_SPEECH_RMS = 0.006; // never treat anything quieter than this as speech
-const SILENCE_MS = 2800; // stop this long after you stop talking (pauses mid-sentence are fine)
-const SILENCE_DONE_MS = 1800; // …shorter when the live transcript says your sentence is finished
-const MIN_LISTEN_MS = 2500; // always listen at least this long
+const SILENCE_MS = 3500; // stop this long after you stop talking (pauses mid-sentence are fine)
+const SILENCE_DONE_MS = 2500; // …shorter when the live transcript says your sentence is finished
+const MIN_LISTEN_MS = 3000; // always listen at least this long
 const NO_SPEECH_MS = 10000; // stop if you never start talking
 const NO_VAD_MS = 20000; // devices where level detection doesn't work: listen this long (tap to send sooner)
 const MAX_MS = 45000;
@@ -100,6 +100,7 @@ export function useVoice(opts: { apiKey: string; lang: string; onFinal: (text: s
   const rec = useRef({ active: false, started: 0, lastVoice: 0, heard: false, finishing: false, buffers: 0, floor: 0, floorN: 0 });
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const stt = useRef<LiveStt | null>(null);
+  const aborted = useRef(false); // Stop was tapped: drop whatever comes back
   const player = useRef<ReturnType<typeof createAudioPlayer> | null>(null);
 
   const { stream } = useAudioStream({
@@ -155,6 +156,7 @@ export function useVoice(opts: { apiKey: string; lang: string; onFinal: (text: s
         void FS.deleteAsync(uri, { idempotent: true });
         setState('idle');
         setPartial(text);
+        if (aborted.current) return;
         if (text) onFinal.current(text);
         else setError("I didn't catch that. Tap the mic and speak a little louder.");
         return;
@@ -185,6 +187,7 @@ export function useVoice(opts: { apiKey: string; lang: string; onFinal: (text: s
       }
       const text = transcriptFromSSE(res.body);
       setState('idle');
+      if (aborted.current) return;
       setPartial(text);
       if (text) onFinal.current(text);
       else setError("I didn't catch that. Tap the mic and speak a little louder.");
@@ -197,6 +200,7 @@ export function useVoice(opts: { apiKey: string; lang: string; onFinal: (text: s
   const listen = useCallback(async () => {
     setError(null);
     setPartial('');
+    aborted.current = false;
     try { void Speech.stop(); } catch { /* no TTS engine */ }
     try { player.current?.pause(); } catch { /* no player */ }
     if (!optsRef.current.apiKey) { setError('Add your Speko API key in Settings first.'); return; }
@@ -240,7 +244,7 @@ export function useVoice(opts: { apiKey: string; lang: string; onFinal: (text: s
         if (elapsed < MIN_LISTEN_MS) return;
         const vadWorks = r.buffers > 5;
         const quiet = t - r.lastVoice;
-        const done = stt.current?.settled() && t - stt.current.lastChange > 600;
+        const done = stt.current?.settled() && t - stt.current.lastChange > 1000;
         if (vadWorks && r.heard && (quiet > SILENCE_MS || (done && quiet > SILENCE_DONE_MS))) void finish();
         else if (vadWorks && !r.heard && elapsed > NO_SPEECH_MS) void finish();
         else if (!vadWorks && elapsed > NO_VAD_MS) void finish();
@@ -303,7 +307,17 @@ export function useVoice(opts: { apiKey: string; lang: string; onFinal: (text: s
 
   const setThinking = useCallback((on: boolean) => setState(on ? 'thinking' : 'idle'), []);
 
-  return { state, level, partial, error, listen, stop, speak, setThinking, setError };
+  /** Stop everything now: listening, understanding or thinking. Nothing is sent. */
+  const abort = useCallback(() => {
+    aborted.current = true;
+    if (rec.current.active) void finish(true);
+    try { void Speech.stop(); } catch { /* no TTS engine */ }
+    try { player.current?.pause(); } catch { /* no player */ }
+    setPartial('');
+    setState('idle');
+  }, [finish]);
+
+  return { state, level, partial, error, listen, stop, abort, speak, setThinking, setError };
 }
 
 /** "yes / haan / go ahead" vs "no / cancel" for spoken confirmation. */

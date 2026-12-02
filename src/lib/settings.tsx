@@ -26,6 +26,8 @@ export interface Settings {
   wakeKeywordPath: string; // custom "Hey Callwala" .ppn copied into app storage
   wakeBuiltin: BuiltinWake; // fallback when no custom .ppn
   maxCallsPerTask: number;
+  // demo: when set, every outbound call goes to this number (the app still shows the real place)
+  demoNumber: string;
   // dev
   mockMode: boolean;
   mockScenario: MockScenario;
@@ -65,6 +67,7 @@ export const DEFAULTS: Settings = {
   wakeKeywordPath: '',
   wakeBuiltin: 'jarvis',
   maxCallsPerTask: 3,
+  demoNumber: '',
   mockMode: false,
   mockScenario: 'done',
 };

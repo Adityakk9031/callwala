@@ -45,6 +45,7 @@ export default function Assistant() {
   const chatId = useRef(newChatId());
   const chatCreated = useRef(Date.now());
   const pendingRef = useRef<string | null>(null);
+  const runRef = useRef(0); // bumped by Stop and by each new request
   const setPendingId = (id: string | null) => { pendingRef.current = id; setPendingIdState(id); };
   const scroller = useRef<any>(null);
   const viaVoice = useRef(false);
@@ -127,6 +128,8 @@ export default function Assistant() {
   async function handle(textRaw: string) {
     const text = textRaw.trim();
     if (!text) return;
+    const run = ++runRef.current; // Stop bumps this; a stale run quietly gives up
+    const stale = () => runRef.current !== run;
     // Background noise often transcribes as "mm", "hmm", "uh" — don't treat that as a request.
     if (viaVoice.current && /^(m+|h?mm+|uh+|um+|ah+|hmm+|ok|हम्म|हम|उम्म|अ+)[.!?,]*$/i.test(text)) {
       voice.setError(tr("I didn't catch that. Tap the mic and speak again.", 'सुनाई नहीं दिया, फिर से बोलिए।'));
@@ -152,6 +155,7 @@ export default function Assistant() {
       // Location was fetched in the background; wait at most 1.5 s for it.
       const here = settings.mockMode ? null : await withTimeout(prefetchHere(), 1500, null);
       const intent = settings.mockMode ? planMock(settings, text) : await planWithLLM(settings, history(text), here?.label);
+      if (stale()) return;
       voice.setThinking(false);
       if (intent.remember && Object.keys(intent.remember).length) await update(intent.remember);
 
@@ -163,7 +167,9 @@ export default function Assistant() {
       }
       voice.setThinking(true);
       const near = intent.action === 'find_and_call' && !settings.mockMode ? (here ?? (await withTimeout(prefetchHere(), 8000, null))) : null;
+      if (stale()) return;
       const task = await createTask(intent, { ...settings, ...(intent.remember ?? {}) }, text, near);
+      if (stale()) { await cancelTask(task.id); return; }
       await patchTask(task.id, { chatId: chatId.current });
       voice.setThinking(false);
       push({ role: 'assistant', text: intent.reply, taskId: task.id });
@@ -188,6 +194,7 @@ export default function Assistant() {
       setPendingId(task.id);
       await say(line, true);
     } catch (e: any) {
+      if (stale()) return;
       voice.setThinking(false);
       await say(e instanceof PlanError ? e.message : tr(`Sorry, something went wrong: ${e?.message ?? e}`, `माफ़ कीजिए, कुछ गड़बड़ हो गई: ${e?.message ?? e}`), e instanceof PlanError);
     }
@@ -200,10 +207,18 @@ export default function Assistant() {
     void handle(t);
   }
 
+  /** Stop button: cancel whatever Callwala is doing (understanding, thinking, searching). Nothing is dialed. */
+  function stopAll() {
+    tap();
+    runRef.current++;
+    voice.abort();
+    push({ role: 'assistant', text: tr('Stopped. Tell me again whenever you want.', 'रोक दिया। जब चाहें फिर से बोलिए।') });
+  }
+
   function micPress() {
     tap();
     if (voice.state === 'listening') return voice.stop();
-    if (voice.state === 'transcribing' || voice.state === 'thinking') return;
+    if (voice.state === 'transcribing' || voice.state === 'thinking') return stopAll();
     viaVoice.current = true;
     if (!settings.mockMode) void prefetchHere();
     void voice.listen();
@@ -250,7 +265,7 @@ export default function Assistant() {
               </Pressable>
             ) : null}
             <Pressable onPress={() => router.push('/settings')} onLongPress={() => { tap(); void update({ mockMode: !settings.mockMode }); }} delayLongPress={1200}>
-              {settings.mockMode ? <Pill label="MOCK" color={C.accent2} icon="flask" /> : <Pill label="LIVE" color={C.success} icon="radio" />}
+              {settings.mockMode ? <Pill label="MOCK" color={C.accent2} icon="flask" /> : settings.demoNumber ? <Pill label="DEMO" color={C.warn} icon="videocam" /> : <Pill label="LIVE" color={C.success} icon="radio" />}
             </Pressable>
           </View>
         </View>
@@ -315,6 +330,12 @@ export default function Assistant() {
             <Pressable onPress={() => voice.stop()} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 22, paddingVertical: 10, borderRadius: R.pill, backgroundColor: C.success }}>
               <Ionicons name="checkmark" size={18} color="#0B0D12" />
               <Text style={{ color: '#0B0D12', fontWeight: '900', fontSize: 15 }}>{hindi.current ? 'हो गया' : 'Done'}</Text>
+            </Pressable>
+          ) : null}
+          {voice.state === 'thinking' || voice.state === 'transcribing' ? (
+            <Pressable onPress={stopAll} accessibilityLabel="Stop" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 22, paddingVertical: 10, borderRadius: R.pill, backgroundColor: C.surface, borderWidth: 1, borderColor: C.danger }}>
+              <Ionicons name="stop" size={16} color={C.danger} />
+              <Text style={{ color: C.danger, fontWeight: '900', fontSize: 15 }}>{hindi.current ? 'रोकें' : 'Stop'}</Text>
             </Pressable>
           ) : null}
           <Text style={[T.small, { fontSize: 12.5 }]}>

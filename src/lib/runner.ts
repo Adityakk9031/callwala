@@ -62,6 +62,12 @@ export async function resolveCandidates(intent: Intent, s: Settings, here?: Here
       const list = await searchOSM(intent.searchQuery, where).catch(() => []);
       if (list.length) return list;
     }
+    // Demo mode: nothing with a number nearby? Use the real names the map found (or sample names);
+    // every call goes to the demo number anyway.
+    if (s.demoNumber) {
+      const names = lastNoPhone.length ? lastNoPhone.slice(0, 3) : mockPlaces(intent.searchQuery).slice(0, 3).map((p) => p.name);
+      return names.map((name) => ({ id: newId('c'), name, phone: s.demoNumber, source: 'places' as const, address: where?.label, state: 'queued' as const }));
+    }
     // Then your contacts (e.g. a saved "Sharma Car Wash").
     const fromContacts = await withTimeout(findContacts(intent.searchQuery, 5, [], true), 6000, []);
     if (fromContacts.length) {
@@ -265,7 +271,7 @@ export async function runTask(taskId: string, deadline?: number) {
           const rec = await startCall(s, {
             task: agentTask(t, next, s),
             flexibility: t.flexibility,
-            to: next.phone,
+            to: s.demoNumber || next.phone, // demo mode: every call rings the demo phone
             toName: next.name,
             language: t.language,
             ownerName: s.ownerName || 'the user',
