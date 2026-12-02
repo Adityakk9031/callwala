@@ -4,6 +4,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PermissionsAndroid, Platform } from 'react-native';
 import * as Speech from 'expo-speech';
+import { phoneBusy, releaseAudio } from './alarm';
+import { tr } from './lang';
 import { createAudioPlayer, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioStream } from 'expo-audio';
 import * as FS from 'expo-file-system/legacy';
 import { LiveStt, toInt16 } from './stt';
@@ -135,6 +137,7 @@ export function useVoice(opts: { apiKey: string; lang: string; onFinal: (text: s
     let uri = '';
     try { uri = (await stream.stopFileRecordingAsync()).uri; } catch { /* nothing recorded */ }
     try { stream.stop(); } catch { /* already stopped */ }
+    releaseAudio();
     r.active = false;
     r.finishing = false;
     setLevel(0);
@@ -205,6 +208,7 @@ export function useVoice(opts: { apiKey: string; lang: string; onFinal: (text: s
     try { player.current?.pause(); } catch { /* no player */ }
     if (!optsRef.current.apiKey) { setError('Add your Speko API key in Settings first.'); return; }
     if (rec.current.active) return;
+    if (phoneBusy() || callActive) { setError(tr("You're on a call. Talk to me when it's over.", 'अभी कॉल चल रही है। कॉल खत्म होने पर बोलिए।')); return; }
     // Ask with Android's own dialog first (most reliable), then let expo-audio confirm.
     try {
       if (Platform.OS === 'android') {
@@ -266,6 +270,8 @@ export function useVoice(opts: { apiKey: string; lang: string; onFinal: (text: s
   /** Speak with Speko's voice (natural, Hindi/English); falls back to the phone's voice. */
   const speak = useCallback(async (text: string, lang: string) => {
     if (!text.trim()) return;
+    // Never use the speaker while a phone call is ringing or running (Callwala's call may ring this phone).
+    if (phoneBusy() || callActive) return;
     setState('speaking');
     try {
       const { apiKey } = optsRef.current;
@@ -298,9 +304,12 @@ export function useVoice(opts: { apiKey: string; lang: string; onFinal: (text: s
         setTimeout(resolve, Math.max(4000, (bytes.length / (rate * 2)) * 1000 + 1500)); // safety
         p.play();
       });
+      p.remove(); // let go of audio focus right away
+      if (player.current === p) player.current = null;
     } catch {
       await new Promise<void>((resolve) => Speech.speak(text, { language: lang, onDone: resolve, onStopped: resolve, onError: () => resolve() }));
     } finally {
+      releaseAudio();
       setState('idle');
     }
   }, []);
@@ -321,6 +330,10 @@ export function useVoice(opts: { apiKey: string; lang: string; onFinal: (text: s
 }
 
 /** "yes / haan / go ahead" vs "no / cancel" for spoken confirmation. */
+/** Set while one of Callwala's calls is running: no speaking or listening then. */
+let callActive = false;
+export function setCallActive(on: boolean) { callActive = on; }
+
 export function yesNo(text: string): 'yes' | 'no' | null {
   const t = text.toLowerCase();
   if (/\b(no|nope|cancel|stop|don'?t|mat|nahi|nahin|ruk)\b|नहीं|मत/.test(t)) return 'no';

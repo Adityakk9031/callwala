@@ -11,6 +11,8 @@ interface CallwalaJobsNative {
   canScheduleExact(): boolean;
   runNow(): void;
   openExactAlarmSettings(): void;
+  phoneBusy?(): boolean;
+  releaseAudio?(): void;
 }
 
 const native = Platform.OS === 'android' ? requireOptionalNativeModule<CallwalaJobsNative>('CallwalaJobs') : null;
@@ -28,6 +30,16 @@ export function cancelJobAlarm(taskId: string) {
 /** Keep a running task going in a foreground service, so leaving the app doesn't pause it. */
 export function runJobsInBackground() {
   try { native?.runNow(); } catch { /* the in-app runner still works while open */ }
+}
+
+/** The phone is ringing or on a call right now: never play sound or open the mic then (it breaks the call's audio). */
+export function phoneBusy(): boolean {
+  try { return !!native?.phoneBusy?.(); } catch { return false; }
+}
+
+/** Give the audio back after Callwala spoke, so the next phone call isn't stuck on speaker/normal mode. */
+export function releaseAudio() {
+  try { native?.releaseAudio?.(); } catch { /* older build */ }
 }
 
 export function canScheduleExact() {

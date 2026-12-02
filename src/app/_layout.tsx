@@ -12,6 +12,7 @@ import { initNotifications, onNotificationOpen } from '@/lib/notify';
 import { onVoiceBusy, requestListen } from '@/lib/bus';
 import { useWakeWord } from '@/lib/wake';
 import { useTasks } from '@/lib/tasks';
+import { setCallActive } from '@/lib/voice';
 import { C } from '@/lib/theme';
 
 /** On app open / return to foreground: refresh unfinished calls and continue any task mid-way. */
@@ -53,6 +54,7 @@ function WakeWordHost() {
   useEffect(() => onVoiceBusy(setBusy), []);
   // Never hold the microphone while a call is running (the call may ring this same phone).
   const calling = !!useTasks()?.some((t) => t.status === 'calling');
+  useEffect(() => setCallActive(calling), [calling]);
   useWakeWord({
     enabled: loaded && settings.wakeEnabled,
     accessKey: settings.picovoiceKey,

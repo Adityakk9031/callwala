@@ -120,8 +120,9 @@ export default function Assistant() {
     }
     if (answer === 'yes') {
       await askNotificationPermission();
-      await startTask(id);
+      // Say it BEFORE dialing: the call may ring this same phone, and sound from the app during a call kills its audio.
       await say(tr("Okay, I'm calling now. I'll tell you when it's done.", 'ठीक है, कॉल शुरू कर रहा हूँ। हो जाने पर बता दूँगा।'));
+      await startTask(id);
       router.push({ pathname: '/task/[id]', params: { id } });
     } else {
       await cancelTask(id);

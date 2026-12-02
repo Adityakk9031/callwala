@@ -1,6 +1,8 @@
 package expo.modules.callwalajobs
 
+import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -30,6 +32,21 @@ class CallwalaJobsModule : Module() {
     /** Run the job queue now in the background service (keeps going if you leave the app). */
     Function("runNow") {
       JobScheduler.startService(context, "now")
+    }
+
+    /** True while the phone is ringing or on a call (ours or anyone's): the app must not touch audio then. */
+    Function("phoneBusy") {
+      val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+      am.mode == AudioManager.MODE_IN_CALL || am.mode == AudioManager.MODE_RINGTONE || am.mode == AudioManager.MODE_CALL_SCREENING
+    }
+
+    /** Undo the speakerphone flag the audio player leaves on, so it can't leak into the next phone call. */
+    Function("releaseAudio") {
+      val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+      if (am.mode == AudioManager.MODE_NORMAL) {
+        @Suppress("DEPRECATION")
+        am.isSpeakerphoneOn = false
+      }
     }
 
     Function("openExactAlarmSettings") {
