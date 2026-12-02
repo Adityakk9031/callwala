@@ -119,7 +119,9 @@ export function mapCall(raw: any, createdAt: number): Partial<CallRecord> {
   let phase: CallPhase;
   const ended = !!endedAt || ['ended', 'completed', 'finished', 'done', 'failed', 'canceled', 'cancelled'].includes(status);
   if (ended) {
-    phase = status === 'failed' || (endReason && FAILED_REASONS.test(endReason) && !answeredAt) ? 'failed' : 'ended';
+    // Rang out / busy / declined is "not reached", not a technical failure.
+    const notReached = !!endReason && NOT_REACHED.test(endReason);
+    phase = !notReached && (status === 'failed' || (endReason && FAILED_REASONS.test(endReason) && !answeredAt)) ? 'failed' : 'ended';
   } else if (transfer && ['requested', 'screening', 'bridging'].includes(transfer.status)) {
     phase = 'transferring';
   } else if (answeredAt || transcript.length > 0 || ['in_progress', 'in-progress', 'active', 'connected', 'answered', 'live'].includes(status)) {
