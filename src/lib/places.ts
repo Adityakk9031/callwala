@@ -71,7 +71,10 @@ export function rank(list: Candidate[]): Candidate[] {
  * Google Places API (New) Text Search. Phone numbers put the request in the Enterprise tier
  * (~1,000 free requests/month, then ~$35 per 1,000 — check Google's pricing page).
  */
-export async function searchPlaces(query: string, key: string, here: Here | null, area?: string): Promise<Candidate[]> {
+const PRICE: Record<string, string> = { PRICE_LEVEL_INEXPENSIVE: '₹', PRICE_LEVEL_MODERATE: '₹₹', PRICE_LEVEL_EXPENSIVE: '₹₹₹', PRICE_LEVEL_VERY_EXPENSIVE: '₹₹₹₹' };
+
+/** keepNoPhone (demo mode): also return places without a listed number; the caller fills one in. */
+export async function searchPlaces(query: string, key: string, here: Here | null, area?: string, keepNoPhone = false): Promise<Candidate[]> {
   const textQuery = here ? query : `${query} near ${area || 'me'}`;
   const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
     method: 'POST',
@@ -81,13 +84,15 @@ export async function searchPlaces(query: string, key: string, here: Here | null
       'X-Goog-FieldMask': [
         'places.id', 'places.displayName', 'places.internationalPhoneNumber', 'places.nationalPhoneNumber',
         'places.rating', 'places.userRatingCount', 'places.formattedAddress', 'places.location',
-        'places.currentOpeningHours.openNow', 'places.businessStatus',
+        'places.currentOpeningHours.openNow', 'places.businessStatus', 'places.websiteUri', 'places.googleMapsUri',
+        'places.priceLevel', 'places.regularOpeningHours.weekdayDescriptions', 'places.primaryTypeDisplayName',
       ].join(','),
     },
     body: JSON.stringify({
       textQuery,
       maxResultCount: 12,
-      ...(here ? { locationBias: { circle: { center: { latitude: here.lat, longitude: here.lng }, radius: 6000 } } } : {}),
+      // 15 km: small towns often have the nearest clinic or restaurant a few km away.
+      ...(here ? { locationBias: { circle: { center: { latitude: here.lat, longitude: here.lng }, radius: 15000 } } } : {}),
     }),
   });
   const body: any = await res.json().catch(() => ({}));
@@ -96,11 +101,19 @@ export async function searchPlaces(query: string, key: string, here: Here | null
   for (const p of body?.places ?? []) {
     if (p?.businessStatus && p.businessStatus !== 'OPERATIONAL') continue;
     const phone = toE164(String(p?.internationalPhoneNumber ?? p?.nationalPhoneNumber ?? ''));
-    if (!isE164(phone)) continue; // can't call without a number
+    if (!isE164(phone) && !keepNoPhone) continue; // can't call without a number
+    // Google lists hours Monday-first; JS getDay() is Sunday=0.
+    const week: string[] | undefined = p?.regularOpeningHours?.weekdayDescriptions;
+    const hoursToday = week?.length === 7 ? week[(new Date().getDay() + 6) % 7] : undefined;
     out.push({
       id: p.id ?? phone,
       name: p?.displayName?.text ?? 'Business',
-      phone,
+      phone: isE164(phone) ? phone : '',
+      website: p?.websiteUri,
+      mapsUrl: p?.googleMapsUri,
+      hoursToday,
+      priceLevel: PRICE[p?.priceLevel as string],
+      kind: p?.primaryTypeDisplayName?.text,
       source: 'places',
       address: p?.formattedAddress,
       rating: p?.rating,

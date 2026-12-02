@@ -17,6 +17,11 @@ export interface Candidate {
   ratingCount?: number;
   distanceKm?: number;
   openNow?: boolean;
+  website?: string;
+  mapsUrl?: string; // open the place in Google Maps
+  hoursToday?: string; // e.g. "Tuesday: 10:00 AM – 8:00 PM"
+  priceLevel?: string; // e.g. "₹₹"
+  kind?: string; // e.g. "Dental clinic"
   state: CandidateState;
   callId?: string;
   note?: string; // one-line result, e.g. "Booked 1 pm, ref CW-4821" or "Only 3 pm free"

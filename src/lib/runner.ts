@@ -53,9 +53,10 @@ export async function resolveCandidates(intent: Intent, s: Settings, here?: Here
     const where = here ?? (intent.searchArea ? await geocode(intent.searchArea) : null) ?? (s.homeArea ? await geocode(s.homeArea) : null);
     let googleErr = '';
     if (s.placesKey) {
-      const list = await searchPlaces(intent.searchQuery, s.placesKey, where, intent.searchArea || s.homeArea)
+      const list = await searchPlaces(intent.searchQuery, s.placesKey, where, intent.searchArea || s.homeArea, !!s.demoNumber)
         .catch((e) => { googleErr = String(e?.message ?? e); return []; });
-      if (list.length) return list;
+      // Demo mode: places without a listed number still get called (on the demo phone).
+      if (list.length) return s.demoNumber ? list.map((c) => ({ ...c, phone: c.phone || s.demoNumber })) : list;
     }
     // Free, no key: OpenStreetMap.
     if (where) {

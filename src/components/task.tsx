@@ -1,5 +1,5 @@
 // Task UI pieces shared by the assistant, the task screen and the Tasks list.
-import { Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Pill } from '@/components/ui';
 import { openSteps, type Candidate, type CandidateState, type TaskRecord, type TaskStatus } from '@/lib/tasks';
@@ -102,5 +102,42 @@ export function CandidateRow({ c, index, onPress, onToggle }: { c: Candidate; in
         <Text style={{ color: m.color, fontSize: 11.5, fontWeight: '800', marginTop: 4 }}>{m.label.toUpperCase()}</Text>
       ) : null}
     </Pressable>
+  );
+}
+
+/** The places Callwala found (Google Maps / OpenStreetMap), best first. Tap one to open it in Maps. */
+export function PlaceList({ task, max = 5 }: { task: TaskRecord; max?: number }) {
+  const places = task.candidates.filter((c) => c.source === 'places').slice(0, max);
+  if (!places.length) return null;
+  return (
+    <View style={{ borderRadius: R.lg, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, overflow: 'hidden' }}>
+      {places.map((c, i) => {
+        const willCall = i < task.maxCalls;
+        const bits = [
+          c.rating ? `★ ${c.rating.toFixed(1)}${c.ratingCount ? ` (${c.ratingCount})` : ''}` : '',
+          c.openNow === true ? 'Open now' : c.openNow === false ? 'Closed now' : '',
+          c.distanceKm != null ? `${c.distanceKm} km` : '',
+          c.priceLevel ?? '',
+        ].filter(Boolean);
+        return (
+          <Pressable key={c.id} disabled={!c.mapsUrl} onPress={() => c.mapsUrl && void Linking.openURL(c.mapsUrl)}
+            style={({ pressed }) => ({ padding: 12, gap: 3, borderTopWidth: i ? 1 : 0, borderColor: C.border, backgroundColor: pressed ? C.surface2 : 'transparent' })}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={{ color: willCall ? C.accent : C.faint, fontWeight: '900', width: 18 }}>{i + 1}</Text>
+              <Text style={{ color: C.text, fontWeight: '800', fontSize: 15, flex: 1 }} numberOfLines={1}>{c.name}</Text>
+              {c.mapsUrl ? <Ionicons name="map-outline" size={16} color={C.muted} /> : null}
+            </View>
+            {c.kind || bits.length ? (
+              <Text style={[T.small, { marginLeft: 26, color: c.openNow === false ? C.warn : C.textDim }]} numberOfLines={1}>
+                {[c.kind, ...bits].filter(Boolean).join(' · ')}
+              </Text>
+            ) : null}
+            {c.hoursToday ? <Text style={[T.small, { marginLeft: 26 }]} numberOfLines={1}>🕒 {c.hoursToday}</Text> : null}
+            {c.address ? <Text style={[T.small, { marginLeft: 26 }]} numberOfLines={1}>{c.address}</Text> : null}
+            {c.phone ? <Text style={[T.small, { marginLeft: 26 }]} numberOfLines={1}>📞 {prettyPhone(c.phone)}</Text> : null}
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }

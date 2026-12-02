@@ -11,7 +11,7 @@ import { Banner, Button, Card, Field, Pill, tap } from '@/components/ui';
 import { testKey } from '@/lib/service';
 import { friendlyError } from '@/lib/speko/client';
 import { isE164, toE164 } from '@/lib/format';
-import { TaskCard } from '@/components/task';
+import { PlaceList, TaskCard } from '@/components/task';
 import { useSettings } from '@/lib/settings';
 import { useVoice, yesNo, type VoiceState } from '@/lib/voice';
 import { planMock, planWithLLM, type ChatTurn } from '@/lib/intent';
@@ -374,6 +374,7 @@ function Bubble({ m, task, onOpen }: { m: Msg; task?: TaskRecord; onOpen: (id: s
         <Text style={{ color: C.text, fontSize: 15.5, lineHeight: 22 }}>{m.text}</Text>
       </View>
       {task ? <TaskCard task={task} compact onPress={() => onOpen(task.id)} /> : null}
+      {task && ['awaiting_confirm', 'scheduled'].includes(task.status) ? <PlaceList task={task} /> : null}
     </View>
   );
 }
