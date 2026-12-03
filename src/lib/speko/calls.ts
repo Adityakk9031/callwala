@@ -182,6 +182,7 @@ export function mapCall(raw: any, createdAt: number): Partial<CallRecord> {
     models: modelsFromTranscript(c.transcript?.entries ?? report.transcript?.entries),
     costUsd: costMicro != null && costMicro !== '' && Number.isFinite(Number(costMicro)) ? Number(costMicro) / 1e6 : undefined, // Speko sends a string
     hasRecording: !!(c.recording_resource_uri || recStatus === 'ready' || recStatus === 'completed' || recStatus === 'available'),
+    noSpeech: ended && !!answeredAt && report.speech_detected === false && !transcript.some((l) => l.role === 'them') ? true : undefined,
     reportReady: ended && !!(report.summary || report.outcome || Object.keys(custom).length || contact),
   };
 }

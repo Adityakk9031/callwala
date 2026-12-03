@@ -68,6 +68,8 @@ export interface CallRecord {
   heardText?: string;
   /** True once that re-check ran (or was given up), so it runs once per call. */
   heardChecked?: boolean;
+  /** Answered, but not a sound came from their side (one-way audio / line problem). */
+  noSpeech?: boolean;
 }
 
 export const isFinished = (c: Pick<CallRecord, 'phase' | 'reportReady' | 'mock'>) =>

@@ -150,6 +150,7 @@ const stopRequested = new Set<string>();
 function candidateState(rec: CallRecord): CandidateState {
   if (rec.phase === 'failed') return 'failed';
   if (rec.outcome === 'language_mismatch') return 'language_mismatch';
+  if (rec.noSpeech) return 'no_answer';
   if (!rec.answeredAt && /no_answer|busy|declined|voicemail|abandon/.test(rec.endReason ?? '')) return 'no_answer';
   if (!rec.answeredAt && rec.outcome !== 'done') return 'no_answer';
   if (rec.outcome === 'done') return 'done';
@@ -159,6 +160,7 @@ function candidateState(rec: CallRecord): CandidateState {
 }
 
 function noteFor(rec: CallRecord, st: CandidateState) {
+  if (rec.noSpeech) return 'Picked up, but no sound came from their side (phone line problem)';
   if (st === 'no_answer') return 'No answer';
   if (st === 'hung_up') return 'Hung up (maybe because it was an AI)';
   if (st === 'failed') return rec.error ? friendlyError(new Error(rec.error)) : 'Call failed';
@@ -260,7 +262,7 @@ export async function runTask(taskId: string, deadline?: number) {
       const active = t.candidates.find((c) => c.state === 'calling');
 
       if (!active) {
-        const attempted = t.candidates.filter((c) => c.callId || c.state === 'failed').length;
+        const attempted = t.candidates.filter((c) => c.callId || c.state === 'failed').length + (t.retries ?? 0);
         // Book mode stops ONLY when a place confirmed (also when you confirmed it yourself after a
         // transfer: the full recording is re-checked first). Otherwise the next place is called.
         const booked = t.candidates.some((c) => c.state === 'done');
@@ -306,6 +308,28 @@ export async function runTask(taskId: string, deadline?: number) {
       }
       const fresh = await refreshCall(s, rec).catch(() => rec);
       if (isFinished(fresh)) {
+        // Line problem (they picked up but no sound reached us): call the same place once more.
+        // The retry takes the place of the last queued call, so the confirmed max cost still holds.
+        if (fresh.noSpeech && !active.retried && !t.mock) {
+          const budget = Math.min(t.maxCalls, t.candidates.length);
+          const placed = t.candidates.filter((c) => c.callId || c.state === 'failed').length + (t.retries ?? 0);
+          const queued = t.candidates.filter((c) => c.state === 'queued');
+          if (placed < budget || queued.length) {
+            const cands = t.candidates.map((c) => (c.id === active.id ? { ...c, state: 'queued' as const, callId: undefined, retried: true, note: undefined } : c));
+            if (placed + queued.length >= budget && queued.length) {
+              const last = queued[queued.length - 1];
+              for (const c of cands) if (c.id === last.id) { c.state = 'skipped'; c.note = L(t, `Skipped to retry ${active.name}`, `${active.name} को दोबारा कॉल करने के लिए छोड़ा`); }
+            }
+            // queued again first in line
+            const i = cands.findIndex((c) => c.id === active.id);
+            const [me] = cands.splice(i, 1);
+            const firstQueued = cands.findIndex((c) => c.state === 'queued');
+            cands.splice(firstQueued < 0 ? cands.length : firstQueued, 0, me);
+            await patchTask(taskId, { candidates: cands, retries: (t.retries ?? 0) + 1 });
+            await notifyProgress(taskId, `Callwala · ${t.title}`, L(t, `Couldn't hear ${active.name} (line problem). Calling again…`, `${active.name} की आवाज़ नहीं आई (लाइन की दिक्कत)। फिर से कॉल कर रहा हूँ…`));
+            continue;
+          }
+        }
         let done = fresh;
         const joined = fresh.transfer?.status === 'completed';
         if (joined && !fresh.heardChecked) {

@@ -22,6 +22,7 @@ export interface Candidate {
   hoursToday?: string; // e.g. "Tuesday: 10:00 AM – 8:00 PM"
   priceLevel?: string; // e.g. "₹₹"
   kind?: string; // e.g. "Dental clinic"
+  retried?: boolean; // called again once because their side had no sound
   youJoined?: boolean; // you were connected into this call (transfer completed)
   unlisted?: boolean; // the map had no number (demo mode calls the demo phone instead)
   state: CandidateState;
@@ -85,6 +86,7 @@ export interface TaskRecord {
   language: LangKey; // language the agent speaks on the calls
   mode: TaskMode;
   maxCalls: number;
+  retries?: number; // extra calls made to retry a silent line (count toward maxCalls)
   candidates: Candidate[];
   status: TaskStatus;
   scheduledFor?: number; // place the calls at this time (reminder fires)
