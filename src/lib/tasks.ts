@@ -24,7 +24,7 @@ export interface Candidate {
   kind?: string; // e.g. "Dental clinic"
   retried?: boolean; // called again once because their side had no sound
   youJoined?: boolean; // you were connected into this call (transfer completed)
-  unlisted?: boolean; // the map had no number (demo mode calls the demo phone instead)
+  unlisted?: boolean; // the map had no number
   state: CandidateState;
   callId?: string;
   note?: string; // one-line result, e.g. "Booked 1 pm, ref CW-4821" or "Only 3 pm free"

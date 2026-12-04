@@ -17,3 +17,5 @@ credentials.json
 
 **/android/build/
 **/.cxx/
+
+launch-video/

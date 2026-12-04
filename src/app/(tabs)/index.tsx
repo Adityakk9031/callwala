@@ -290,7 +290,7 @@ export default function Assistant() {
               </Pressable>
             ) : null}
             <Pressable onPress={() => router.push('/settings')} onLongPress={() => { tap(); void update({ mockMode: !settings.mockMode }); }} delayLongPress={1200}>
-              {settings.mockMode ? <Pill label="MOCK" color={C.accent2} icon="flask" /> : settings.demoNumber ? <Pill label="DEMO" color={C.warn} icon="videocam" /> : <Pill label="LIVE" color={C.success} icon="radio" />}
+              {settings.mockMode ? <Pill label="MOCK" color={C.accent2} icon="flask" /> : <Pill label="LIVE" color={C.success} icon="radio" />}
             </Pressable>
           </View>
         </View>

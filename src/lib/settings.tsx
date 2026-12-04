@@ -26,8 +26,6 @@ export interface Settings {
   wakeKeywordPath: string; // custom "Hey Callwala" .ppn copied into app storage
   wakeBuiltin: BuiltinWake; // fallback when no custom .ppn
   maxCallsPerTask: number;
-  // demo: when set, every outbound call goes to this number (the app still shows the real place)
-  demoNumber: string;
   // dev
   mockMode: boolean;
   mockScenario: MockScenario;
@@ -46,9 +44,7 @@ const ENV = {
   picovoiceKey: __DEV__ ? process.env.EXPO_PUBLIC_PICOVOICE_KEY ?? '' : '',
   ownerName: process.env.EXPO_PUBLIC_OWNER_NAME ?? '',
   ownerPhone: process.env.EXPO_PUBLIC_TRANSFER_TO_NUMBER ?? '',
-  callTo: process.env.EXPO_PUBLIC_CALL_TO_NUMBER ?? '',
 };
-export const DEFAULT_CALL_TO = ENV.callTo;
 
 export const DEFAULTS: Settings = {
   apiKey: '',
@@ -67,7 +63,6 @@ export const DEFAULTS: Settings = {
   wakeKeywordPath: '',
   wakeBuiltin: 'jarvis',
   maxCallsPerTask: 3,
-  demoNumber: '',
   mockMode: false,
   mockScenario: 'done',
 };
@@ -92,6 +87,7 @@ export async function loadSettings(): Promise<Settings> {
   const prefsRaw = await AsyncStorage.getItem(PREFS).catch(() => null);
   const prefs = prefsRaw ? JSON.parse(prefsRaw) : {};
   if (prefs.v !== PREFS_VERSION) { prefs.mockMode = false; prefs.v = PREFS_VERSION; } // v1.2: live by default
+  delete prefs.demoNumber; // removed in 1.11: calls always go to the real place
   const s: Settings = { ...DEFAULTS, ...prefs, ownerName: prefs.ownerName || ENV.ownerName };
   SECRET_KEYS.forEach((k, i) => { (s as any)[k] = secrets[i] || (ENV as any)[k] || ''; });
   current = s;

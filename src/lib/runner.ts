@@ -53,21 +53,14 @@ export async function resolveCandidates(intent: Intent, s: Settings, here?: Here
     const where = here ?? (intent.searchArea ? await geocode(intent.searchArea) : null) ?? (s.homeArea ? await geocode(s.homeArea) : null);
     let googleErr = '';
     if (s.placesKey) {
-      const list = await searchPlaces(intent.searchQuery, s.placesKey, where, intent.searchArea || s.homeArea, !!s.demoNumber)
+      const list = await searchPlaces(intent.searchQuery, s.placesKey, where, intent.searchArea || s.homeArea)
         .catch((e) => { googleErr = String(e?.message ?? e); return []; });
-      // Demo mode: places without a listed number still get called (on the demo phone).
-      if (list.length) return s.demoNumber ? list.map((c) => (c.phone ? c : { ...c, phone: s.demoNumber, unlisted: true })) : list;
+      if (list.length) return list;
     }
     // Free, no key: OpenStreetMap.
     if (where) {
       const list = await searchOSM(intent.searchQuery, where).catch(() => []);
       if (list.length) return list;
-    }
-    // Demo mode: nothing with a number nearby? Use the real names the map found (or sample names);
-    // every call goes to the demo number anyway.
-    if (s.demoNumber) {
-      const names = lastNoPhone.length ? lastNoPhone.slice(0, 3) : mockPlaces(intent.searchQuery).slice(0, 3).map((p) => p.name);
-      return names.map((name) => ({ id: newId('c'), name, phone: s.demoNumber, unlisted: true, source: 'places' as const, address: where?.label, state: 'queued' as const }));
     }
     // Then your contacts (e.g. a saved "Sharma Car Wash").
     const fromContacts = await withTimeout(findContacts(intent.searchQuery, 5, [], true), 6000, []);
@@ -278,7 +271,7 @@ export async function runTask(taskId: string, deadline?: number) {
           const rec = await startCall(s, {
             task: agentTask(t, next, s),
             flexibility: t.flexibility,
-            to: s.demoNumber || next.phone, // demo mode: every call rings the demo phone
+            to: next.phone,
             toName: next.name,
             language: t.language,
             ownerName: s.ownerName || 'the user',

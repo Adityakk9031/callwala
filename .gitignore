@@ -72,3 +72,6 @@ scripts/.agent.json
 # Local Claude Code settings
 .claude/
 scripts/.tmp/
+
+# launch video project (big media)
+launch-video/

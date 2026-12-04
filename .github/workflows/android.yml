@@ -86,6 +86,9 @@ jobs:
             echo "::error::A Speko API key was found inside the APK"; exit 1
           fi
 
+      - name: Also publish under a fixed name (releases/latest/download/callwala.apk)
+        run: cp dist-apk/callwala-*.apk dist-apk/callwala.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: callwala-apk
@@ -98,3 +101,8 @@ jobs:
         with:
           files: dist-apk/*.apk
           generate_release_notes: true
+          make_latest: true
+          body: |
+            **Download:** `callwala.apk` below, open it on your Android phone and allow "Install unknown apps".
+            Setup in the app: Settings → Speko API key → Google Maps API key (recommended) → your number for transfers → Save.
+            No server: your calls, reports and data stay on your phone. You only pay Speko for the calls you make.

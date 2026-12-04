@@ -73,8 +73,7 @@ export function rank(list: Candidate[]): Candidate[] {
  */
 const PRICE: Record<string, string> = { PRICE_LEVEL_INEXPENSIVE: '₹', PRICE_LEVEL_MODERATE: '₹₹', PRICE_LEVEL_EXPENSIVE: '₹₹₹', PRICE_LEVEL_VERY_EXPENSIVE: '₹₹₹₹' };
 
-/** keepNoPhone (demo mode): also return places without a listed number; the caller fills one in. */
-export async function searchPlaces(query: string, key: string, here: Here | null, area?: string, keepNoPhone = false): Promise<Candidate[]> {
+export async function searchPlaces(query: string, key: string, here: Here | null, area?: string): Promise<Candidate[]> {
   const textQuery = here ? query : `${query} near ${area || 'me'}`;
   const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
     method: 'POST',
@@ -101,7 +100,7 @@ export async function searchPlaces(query: string, key: string, here: Here | null
   for (const p of body?.places ?? []) {
     if (p?.businessStatus && p.businessStatus !== 'OPERATIONAL') continue;
     const phone = toE164(String(p?.internationalPhoneNumber ?? p?.nationalPhoneNumber ?? ''));
-    if (!isE164(phone) && !keepNoPhone) continue; // can't call without a number
+    if (!isE164(phone)) continue; // can't call without a number
     // Google lists hours Monday-first; JS getDay() is Sunday=0.
     const week: string[] | undefined = p?.regularOpeningHours?.weekdayDescriptions;
     const hoursToday = week?.length === 7 ? week[(new Date().getDay() + 6) % 7] : undefined;

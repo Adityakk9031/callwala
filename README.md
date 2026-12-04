@@ -1,6 +1,6 @@
 # Callwala 📞
 
-**An open-source AI assistant that makes phone calls for you.** Just say it, in English, Hindi or Hinglish: *"Book a car wash at 1 pm for my car."* Callwala finds car washes near you (Google Places, or your contacts), tells you who it will call and the most it can cost, and on your "yes" calls them one by one as a *disclosed* AI assistant until one confirms. You get a notification with the result, and a reminder 30 minutes before.
+**An open-source AI assistant that makes phone calls for you.** Just say it, in English, Hindi or Hinglish: *"Book a car wash at 1 pm for my car."* Callwala finds car washes near you (Google Maps, OpenStreetMap, or your contacts), tells you who it will call and the most it can cost, and on your "yes" calls them one by one as a *disclosed* AI assistant until one confirms. You get a notification with the result, and a reminder 30 minutes before.
 
 - **Talk to it:** tap the mic, long-press the power button (set Callwala as your assistant app), long-press the app icon ("Talk to Callwala"), or say the wake word while it's open.
 - **It knows you:** your name, car and area are in your profile, so "my car" means your CLA.
@@ -18,6 +18,7 @@ Built with Expo (React Native + TypeScript) and powered by [Speko](https://speko
 |                         | Callwala | Meta Muse (calling feature) |
 |-------------------------|----------|-----------------------------|
 | Source code             | Open source (MIT) | Closed |
+| Who can use it          | Anyone, any country, free app | Paid subscribers in the US (as of Nov 2026) |
 | Whose account / bill    | Your own Speko key: you see the per-call cost before dialing | Meta's |
 | Server in the middle    | **None.** The app talks to Speko directly; history stays on your phone | Meta's servers |
 | Languages               | English, Hindi, Tamil, Telugu, Marathi, Kannada, Spanish, French, German, Japanese, Arabic (Speko routes each to the best model) | Check Meta's docs |
@@ -31,10 +32,16 @@ Built with Expo (React Native + TypeScript) and powered by [Speko](https://speko
 
 ## Install the APK (Android)
 
-1. Download `callwala.apk` from the latest release (or build it yourself, see below).
-2. On your phone, open it and allow "Install unknown apps" for your browser/files app when Android asks.
-3. Open Callwala → **Settings** → paste your Speko API key → **Test key**.
-4. Leave **Mock mode** on to try it for free, or switch it off for real calls.
+**⬇️ [Download callwala.apk](https://github.com/Adityakk9031/callwala/releases/latest/download/callwala.apk)** (always the latest version · [all releases](https://github.com/Adityakk9031/callwala/releases))
+
+1. Open the downloaded file on your phone and allow "Install unknown apps" for your browser/files app when Android asks.
+2. Open Callwala → **Settings** and fill in, top to bottom:
+   1. **Speko API key** (required): see [Get a Speko key](#get-a-speko-key).
+   2. **Google Maps API key** (recommended): finds businesses near you *with their phone numbers*. See [Get a Google Maps API key](#get-a-google-maps-api-key).
+   3. **Your number** (required): your own phone, so Callwala can transfer a call to you.
+3. Tap **Save**, go back, and just talk.
+
+That's the whole setup. There's no server and no account: your calls, reports and chats are stored on your phone, and the app is free. You only pay Speko for the calls you make (and Google, if you go past its free Maps quota).
 
 ## Get a Speko key
 
@@ -43,6 +50,19 @@ Built with Expo (React Native + TypeScript) and powered by [Speko](https://speko
 3. Calls to India and most countries outside US/Canada need a one-time top-up of $5 or more on your Speko account.
 
 **What a call costs** (Speko rates as of Oct 2026): $0.09/min for the AI (speech-to-text, LLM and text-to-speech) plus about $0.057/min telephony to an Indian mobile, billed from when they answer. A typical 1-minute call is **about $0.15**, and the 3-minute cap is about $0.44. If Callwala transfers the call to you, your leg adds telephony on top. If nobody answers, there's no talk-time charge. The shared Speko number allows 10 calls/hour and 30/day.
+
+## Get a Google Maps API key
+
+Optional but recommended: without it Callwala searches OpenStreetMap (free, no key), which has few phone numbers for small businesses, especially in India.
+
+1. Open **[console.cloud.google.com](https://console.cloud.google.com)** and create a project.
+2. Turn on billing for the project (Google asks for a card; the monthly free usage covers personal use).
+3. **APIs & Services → Library** → enable **Places API (New)**.
+4. **APIs & Services → Credentials → Create credentials → API key**. It starts with `AIza`.
+5. (Recommended) **Edit the key → API restrictions → Restrict key → Places API (New)**.
+6. Paste it in Callwala → Settings → **Google Maps API key** → Save. The app makes one tiny test search to check it.
+
+The key stays in SecureStore on your phone and is only sent to `places.googleapis.com`.
 
 ## Safety rules (hard-coded)
 
@@ -77,14 +97,14 @@ After each call, the Result screen shows **Models used** (speech-to-text, LLM an
 | **Tasks** | Inbox of every job with filters (All · To do · Upcoming · Booked · Not done) and a badge for urgent to-dos. Each task has a **report**: outcome label (Booked, Call them back, No answer…), one-line result, booking card (place, time, price, ref, Call, Directions), **what you need to do** checklist with Call buttons and reminders, key facts, a timeline of every call (tap for recording + transcript), your notes, Share report. Export all data as JSON |
 | **Result** (per call) | Outcome, summary, key facts, transfer info, transcript, recording, **Save recording**, **Share as image**, models used |
 | **Manual call** (keypad icon) | The old form: one number, your task, language, Contacts picker |
-| **Settings** | Just two things: your Speko key and your number (calls transfer to it). Everything else Callwala asks you by voice and remembers |
+| **Settings** | Speko API key, Google Maps API key (recommended), your number (calls transfer to it) and your name. Everything else Callwala asks you by voice and remembers |
 
 **Flexibility = fewer interruptions.** Say your limits ("12:30 to 2 is fine, under ₹800") and the agent decides within them. Callwala never invents leeway: if your exact time isn't free it notes the alternatives and moves on.
 
 ### Optional keys
 | Key | What it unlocks | Cost |
 |---|---|---|
-| Google Places API key | Finding businesses near you with phone numbers and ratings | ~1,000 free searches/month (phone numbers are the Enterprise tier), then Google bills you |
+| Google Maps API key (Places API New), in Settings under the Speko key | Finding businesses near you with phone numbers and ratings | ~1,000 free searches/month (phone numbers are the Enterprise tier), then Google bills you |
 | Picovoice AccessKey + your "Hey Callwala" `.ppn` | Hands-free wake word while the app is open | Free for personal use |
 
 Without a Places key, "find a car wash" searches OpenStreetMap (free, no key) and then your contacts. Without Picovoice, use the mic button or the assist gesture.
@@ -118,8 +138,8 @@ npm run typecheck
 | `SPEKO_API_KEY` | scripts (`npm run create-agent`, `npm run smoke`) |
 | `EXPO_PUBLIC_SPEKO_API_KEY` | prefills Settings in **dev builds only** |
 | `EXPO_PUBLIC_OWNER_NAME` | your name |
-| `EXPO_PUBLIC_CALL_TO_NUMBER` | number 1, the number Callwala calls (demo "business") |
-| `EXPO_PUBLIC_TRANSFER_TO_NUMBER` | number 2, **your** phone for Take over |
+| `EXPO_PUBLIC_TRANSFER_TO_NUMBER` | **your** phone for Take over |
+| `EXPO_PUBLIC_CALL_TO_NUMBER` | scripts only: the test phone `npm run smoke` rings (the app never uses it) |
 | `EXPO_PUBLIC_GOOGLE_PLACES_KEY` | prefills the Places key in **dev builds only** |
 | `EXPO_PUBLIC_PICOVOICE_KEY` | prefills the Picovoice key in **dev builds only** |
 
@@ -127,8 +147,8 @@ Scripts (each real call asks you to type `yes` first):
 
 ```bash
 npm run create-agent             # creates/updates the "callwala-caller" agent (free)
-npm run smoke                    # ~20s real test call to number 1
-npm run smoke -- --transfer      # test call that transfers to number 2
+npm run smoke                    # ~20s real test call to EXPO_PUBLIC_CALL_TO_NUMBER
+npm run smoke -- --transfer      # test call that transfers to your number
 npm run smoke -- --lang hi       # test call in Hindi (en hi ta te mr kn es fr de ja ar)
 ```
 

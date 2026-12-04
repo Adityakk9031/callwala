@@ -68,8 +68,8 @@ transcript and recording.
 - API key: entered in Settings, stored with `expo-secure-store`. Never logged,
   never sent anywhere except Speko (api.speko.dev, router.speko.dev for the
   planner LLM). Never commit keys; `.env` is dev-only and gitignored.
-- Zero setup (owner request, Dec 2026): the only required key is Speko. Settings needs only
-  the Speko key and the owner's call-transfer number; everything else is
+- Zero setup (owner request, Dec 2026): the only required key is Speko. Settings shows the Speko key, then the Google Maps key (recommended),
+  then the owner's call-transfer number and name; everything else is
   under Advanced.
   Business search is keyless (OpenStreetMap Overpass + Nominatim) with contacts
   as fallback; the agent asks missing details by voice and remembers them
