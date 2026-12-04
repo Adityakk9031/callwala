@@ -68,7 +68,7 @@ It finds businesses near you *with their phone numbers*. Without it, Callwala us
 
 ### Step 6: Fill in Settings
 
-Open Callwala → **Settings** and fill in, top to bottom:
+Open Callwala and tap the **⚙️ gear icon** (top right of the home screen). Fill in, top to bottom:
 
 1. **Speko API key** (required)
 2. **Google Maps API key** (recommended)
@@ -90,7 +90,7 @@ Optional but recommended: without it Callwala searches OpenStreetMap (free, no k
 3. **APIs & Services → Library** → enable **Places API (New)**.
 4. **APIs & Services → Credentials → Create credentials → API key**. It starts with `AIza`.
 5. (Recommended) **Edit the key → API restrictions → Restrict key → Places API (New)**.
-6. Paste it in Callwala → Settings → **Google Maps API key** → Save. The app makes one tiny test search to check it.
+6. Paste it in Callwala → ⚙️ gear icon → **Google Maps API key** → Save. The app makes one tiny test search to check it.
 
 The key stays in SecureStore on your phone and is only sent to `places.googleapis.com`.
 
