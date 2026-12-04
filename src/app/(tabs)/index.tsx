@@ -282,15 +282,22 @@ export default function Assistant() {
             <Ionicons name="call" size={17} color="#fff" />
           </LinearGradient>
           <Text style={[T.h2, { fontSize: 20 }]}>Callwala</Text>
-          <View style={{ marginLeft: 'auto', flexDirection: 'row', gap: 6 }}>
+          <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             {settings.wakeEnabled ? <Pill label={settings.wakeKeywordPath ? 'Hey Callwala' : `“${settings.wakeBuiltin}”`} color={C.accent} icon="ear" /> : null}
             {msgs.length ? (
               <Pressable onPress={() => { tap(); router.setParams({ chat: '', n: String(Date.now()) }); }} hitSlop={10} accessibilityLabel="New chat">
                 <Ionicons name="create-outline" size={24} color={C.text} />
               </Pressable>
             ) : null}
-            <Pressable onPress={() => router.push('/settings')} onLongPress={() => { tap(); void update({ mockMode: !settings.mockMode }); }} delayLongPress={1200}>
+            {/* Status only (long-press toggles mock mode for development). Settings has its own gear. */}
+            <Pressable onLongPress={() => { tap(); void update({ mockMode: !settings.mockMode }); }} delayLongPress={1200} accessibilityLabel={settings.mockMode ? 'Mock mode' : 'Live mode'}>
               {settings.mockMode ? <Pill label="MOCK" color={C.accent2} icon="flask" /> : <Pill label="LIVE" color={C.success} icon="radio" />}
+            </Pressable>
+            <Pressable onPress={() => { tap(); router.push('/settings'); }} hitSlop={10} accessibilityLabel="Settings: Speko key, Google Maps key, your number">
+              <Ionicons name="settings-outline" size={24} color={C.text} />
+              {!settings.apiKey && !settings.mockMode ? (
+                <View style={{ position: 'absolute', top: -2, right: -2, width: 10, height: 10, borderRadius: 5, backgroundColor: C.danger }} />
+              ) : null}
             </Pressable>
           </View>
         </View>
