@@ -30,26 +30,56 @@ Built with Expo (React Native + TypeScript) and powered by [Speko](https://speko
 
 ---
 
-## Install the APK (Android)
+## Setup guide (about 10 minutes)
 
 **⬇️ [Download callwala.apk](https://github.com/Adityakk9031/callwala/releases/latest/download/callwala.apk)** (always the latest version · [all releases](https://github.com/Adityakk9031/callwala/releases))
 
-1. Open the downloaded file on your phone and allow "Install unknown apps" for your browser/files app when Android asks.
-2. Open Callwala → **Settings** and fill in, top to bottom:
-   1. **Speko API key** (required): see [Get a Speko key](#get-a-speko-key).
-   2. **Google Maps API key** (recommended): finds businesses near you *with their phone numbers*. See [Get a Google Maps API key](#get-a-google-maps-api-key).
-   3. **Your number** (required): your own phone, so Callwala can transfer a call to you.
-3. Tap **Save**, go back, and just talk.
+### Step 1: Create your Speko account
 
-That's the whole setup. There's no server and no account: your calls, reports and chats are stored on your phone, and the app is free. You only pay Speko for the calls you make (and Google, if you go past its free Maps quota).
+1. Sign up at **[platform.speko.ai](https://platform.speko.ai)**. New accounts get **$5 free credit**.
+2. To call numbers in India (or anywhere outside US/Canada), add a **one-time top-up of $5 or more**.
 
-## Get a Speko key
+### Step 2: Pick the number your calls come from
 
-1. Sign up at **[platform.speko.ai](https://platform.speko.ai)**. New accounts get **$5 free credits**.
-2. Create an API key (Agents → Keys). It starts with `sk_live_`.
-3. Calls to India and most countries outside US/Canada need a one-time top-up of $5 or more on your Speko account.
+This is the caller ID the business sees. You have two options:
 
-**What a call costs** (Speko rates as of Oct 2026): $0.09/min for the AI (speech-to-text, LLM and text-to-speech) plus about $0.057/min telephony to an Indian mobile, billed from when they answer. A typical 1-minute call is **about $0.15**, and the 3-minute cap is about $0.44. If Callwala transfers the call to you, your leg adds telephony on top. If nobody answers, there's no talk-time charge. The shared Speko number allows 10 calls/hour and 30/day.
+| | Buy your own number | Use Speko's shared number |
+|---|---|---|
+| How | Speko dashboard → **Phone Numbers** → buy one | Do nothing |
+| Caller ID | Your number, every time | Speko's shared number |
+| Limit | No daily cap | **10 calls/hour, 30/day** |
+| Best for | Daily use | Trying it out |
+
+Callwala doesn't need to be told which one: Speko dials from your own number if you have one, otherwise from the shared one.
+
+### Step 3: Create a Speko API key
+
+1. In the Speko dashboard, go to **Keys** and create a key. It starts with `sk_live_`.
+2. **You don't need to build an agent.** Callwala creates and updates its own agent (`callwala-caller`) on your Speko account before it calls.
+
+### Step 4: Get a Google Maps API key (optional, recommended)
+
+It finds businesses near you *with their phone numbers*. Without it, Callwala uses free OpenStreetMap, which has few numbers for small shops. See [Get a Google Maps API key](#get-a-google-maps-api-key) below.
+
+### Step 5: Install the app
+
+1. Download **[callwala.apk](https://github.com/Adityakk9031/callwala/releases/latest/download/callwala.apk)** on your Android phone.
+2. Open it and allow "Install unknown apps" for your browser/files app when Android asks.
+
+### Step 6: Fill in Settings
+
+Open Callwala → **Settings** and fill in, top to bottom:
+
+1. **Speko API key** (required)
+2. **Google Maps API key** (recommended)
+3. **Your number** (required): your own mobile. When a business wants a human, the call is transferred here. This is *not* a Speko number; nothing needs to be bought for it.
+4. **Your name**: the AI says "calling on behalf of …"
+
+Tap **Save**, go back, and just talk: *"Book a table for 4 at 8 tonight."*
+
+There's no server and no Callwala account: your calls, reports and chats are stored on your phone, and the app is free. You only pay Speko for the calls you make (and Google, if you go past its free Maps quota).
+
+**What a call costs** (Speko rates as of Oct 2026): $0.09/min for the AI (speech-to-text, LLM and text-to-speech) plus about $0.057/min telephony to an Indian mobile, billed from when they answer. A typical 1-minute call is **about $0.15**, and the 3-minute cap is about $0.44. If Callwala transfers the call to you, your leg adds telephony on top. If nobody answers, there's no talk-time charge. Before any call, the app shows the most the whole job can cost.
 
 ## Get a Google Maps API key
 
