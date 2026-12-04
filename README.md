@@ -195,4 +195,4 @@ The job queue lives on the phone: scheduled calls fire from an exact alarm, runn
 
 ## License
 
-MIT
+MIT © 2026 Aditya. See [LICENSE](LICENSE).
