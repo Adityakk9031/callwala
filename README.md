@@ -179,7 +179,7 @@ Scripts (each real call asks you to type `yes` first):
 npm run create-agent             # creates/updates the "callwala-caller" agent (free)
 npm run smoke                    # ~20s real test call to EXPO_PUBLIC_CALL_TO_NUMBER
 npm run smoke -- --transfer      # test call that transfers to your number
-npm run smoke -- --lang hi       # test call in Hindi (en hi ta te mr kn es fr de ja ar)
+npm run smoke -- --lang hi       # test call in Hindi (en hi ta te mr kn es fr de ja ar bn gu pa ml or)
 ```
 
 ## Build the APK
