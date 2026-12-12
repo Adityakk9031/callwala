@@ -7,6 +7,11 @@ import type { CallRecord, TranscriptLine } from './speko/types';
 const MISMATCH_SORRY: Partial<Record<CallRecord['language'], string>> = {
   en: "I'm sorry, I can only speak English on this call. Someone will call you back. Goodbye!",
   hi: 'माफ़ कीजिए, मैं इस कॉल पर सिर्फ़ हिंदी बोल सकता हूँ। कोई आपको वापस कॉल करेगा। धन्यवाद!',
+  bn: 'নমস্কার, আমি এই কলে শুধু বাংলা বলতে পারি। bấtুকে কল করবে। ধন্যবাদ!',
+  gu: 'મોફિડી કૃપા કરીને, હું આ કૅલ માં દરેક Gujarati બોલી શકું છું. કોઈ તો ફરીથી કોલ કરશે. ધણ્યા વાદ!',
+  pa: 'ਮੁਆਫ ਕਰੋ, ਮੈਂ ਇਹ ਕਾਲ਼ੇਂ ਗੱਲ ਸਿਰਫ ਪੰਜਾਬੀ ਬੋਲ ਸਕਦਾ ਹਾਂ। ਕੋਈ ਦੂਜਾ ਕਾਲ ਕਰਵੇਗਾ। ਧੰਕਲੇ ਵੱਦ!',
+  ml: 'ക്ഷമിക്കരമേ, ഈ ഓളിന് മനുഷ്യന്‍ Simply മലയാളം മാത്രം സംസാരിക്കാം. എനിക്ക് വിക്കരിക്കും. ശ്യൂത്ര!',
+  or: 'ମୋଫ୍ କରିଯାଉଁଁ, ମୁଁ ଏକାଳରେ ସୀକ୍ଷା ଓଡ଼ିଆ ବୋଲ୍ନ୍ତ୍ରୀବାକୁ କରିପାରୁ। କୋଇ ପୁରୁ କାଳ କରିପାରୁ। ଧନ୍ୟବାଦ!',
   es: 'Lo siento, en esta llamada solo puedo hablar español. Alguien le devolverá la llamada. ¡Adiós!',
 };
 

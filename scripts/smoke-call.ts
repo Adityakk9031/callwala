@@ -3,7 +3,7 @@
 //   npm run smoke -- --transfer         -> asks for a transfer to EXPO_PUBLIC_TRANSFER_TO_NUMBER
 //   npm run smoke -- --to +91XXXXXXXXXX
 //   npm run smoke -- --task "Book a car wash at 1pm" [--flex "..."] [--max 180]  -> real task test
-//   npm run smoke -- --lang hi          -> call in Hindi (any LangKey: en hi ta te mr kn es fr de ja ar)
+//   npm run smoke -- --lang hi          -> call in Hindi (any LangKey: en hi ta te mr kn es fr de ja ar bn gu pa ml or)
 // Prints the cost estimate and does NOT dial unless you type "yes"
 // (or pass --yes, which Claude only does after you say "yes" in chat).
 import { createInterface } from 'node:readline/promises';

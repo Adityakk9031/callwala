@@ -21,7 +21,7 @@ Built with Expo (React Native + TypeScript) and powered by [Speko](https://speko
 | Who can use it          | Anyone, any country, free app | Paid subscribers in the US (as of Nov 2026) |
 | Whose account / bill    | Your own Speko key: you see the per-call cost before dialing | Meta's |
 | Server in the middle    | **None.** The app talks to Speko directly; history stays on your phone | Meta's servers |
-| Languages               | English, Hindi, Tamil, Telugu, Marathi, Kannada, Spanish, French, German, Japanese, Arabic (Speko routes each to the best model) | Check Meta's docs |
+| Languages               | English, Hindi, Tamil, Telugu, Marathi, Kannada, Bengali, Gujarati, Punjabi, Malayalam, Odia, Spanish, French, German, Japanese, Arabic (Speko routes each to the best model) | Check Meta's docs |
 | Hand-off to you         | Warm transfer to your phone with a whisper brief | Check Meta's docs |
 | Disclosure              | Always opens with "Hi, I'm an AI assistant calling on behalf of …" | Check Meta's docs |
 | Results                 | Outcome, summary, key facts, transcript, recording, shareable image | Check Meta's docs |
@@ -179,7 +179,7 @@ Scripts (each real call asks you to type `yes` first):
 npm run create-agent             # creates/updates the "callwala-caller" agent (free)
 npm run smoke                    # ~20s real test call to EXPO_PUBLIC_CALL_TO_NUMBER
 npm run smoke -- --transfer      # test call that transfers to your number
-npm run smoke -- --lang hi       # test call in Hindi (en hi ta te mr kn es fr de ja ar)
+npm run smoke -- --lang hi       # test call in Hindi (en hi ta te mr kn es fr de ja ar bn gu pa ml or)
 ```
 
 ## Build the APK

@@ -1,6 +1,6 @@
 // App-side, normalized view of a call. Speko's raw shapes are mapped into this in calls.ts.
 
-export type LangKey = 'en' | 'hi' | 'ta' | 'te' | 'mr' | 'kn' | 'es' | 'fr' | 'de' | 'ja' | 'ar';
+export type LangKey = 'en' | 'hi' | 'ta' | 'te' | 'mr' | 'kn' | 'bn' | 'gu' | 'pa' | 'ml' | 'or' | 'es' | 'fr' | 'de' | 'ja' | 'ar';
 
 export type CallPhase =
   | 'dialing'
