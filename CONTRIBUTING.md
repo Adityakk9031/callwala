@@ -2,6 +2,8 @@
 
 Thanks for helping! Callwala is an open-source Android app where an AI phones businesses for you. Everyone is welcome, including first-time open-source contributors. If you get stuck, open an issue or ask in your pull request.
 
+Please follow our [Code of Conduct](CODE_OF_CONDUCT.md): be kind and respectful to everyone.
+
 ## Where to start
 
 - Browse issues labelled **[good first issue](https://github.com/Adityakk9031/callwala/labels/good%20first%20issue)**: small, well-scoped tasks.
@@ -20,7 +22,7 @@ npm install
 npx expo start --web
 ```
 
-This opens the app in your browser. Then turn on **mock mode**: **long-press the green LIVE badge** (top right, about 1 second) until it says **MOCK**. Mock mode fakes the planning, the call progress and the report, so you can work on almost all of the UI **without a Speko key and without spending money**.
+This opens the app in your browser. Then turn on **mock mode**: tap the **gear icon** (top right) and switch on **Mock mode**. The badge on the home screen changes from LIVE to **MOCK**. (The switch only appears when you run the app from source; it's hidden in the public APK.) Mock mode fakes the planning, the call progress and the report, so you can work on almost all of the UI **without a Speko key and without spending money**.
 
 ### On an Android phone or emulator
 
@@ -41,6 +43,8 @@ npm run typecheck
 ```
 
 It must pass. There's no test suite yet ([help us add one](https://github.com/Adityakk9031/callwala/issues)), so also try your change in mock mode and describe what you tested in the PR.
+
+Every pull request runs the **PR checks** on GitHub: install, typecheck, tests, and a scan for API keys and private files. For contributors outside the project, the checks start once the maintainer approves the run, so don't worry if they show as waiting at first.
 
 - Keep each PR focused on one thing.
 - Explain **what** changed and **why**. Add a screenshot or short recording for UI changes.
