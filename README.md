@@ -22,7 +22,7 @@ Built with Expo (React Native + TypeScript) and powered by [Speko](https://speko
 <p align="center">
   <img src="docs/screenshots/mock-run.gif" alt="GIF of a full mock run: request, review, live call transcript, booked report" width="300">
 </p>
-<p align="center"><sub>A full mock run: say it, review it, watch the call, get the report. No real calls were dialed for these pictures, and no real phone numbers or API keys are shown.</sub></p>
+<p align="center"><sub>A full mock run: say it, review it, watch the call, get the report. No real calls were dialed for these pictures, and no real phone numbers or API keys are shown. (captured in mock mode via web preview)</sub></p>
 
 ---
 
