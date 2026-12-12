@@ -2,6 +2,8 @@
 
 Thanks for helping! Callwala is an open-source Android app where an AI phones businesses for you. Everyone is welcome, including first-time open-source contributors. If you get stuck, open an issue or ask in your pull request.
 
+Please follow our [Code of Conduct](CODE_OF_CONDUCT.md): be kind and respectful to everyone.
+
 ## Where to start
 
 - Browse issues labelled **[good first issue](https://github.com/Adityakk9031/callwala/labels/good%20first%20issue)**: small, well-scoped tasks.
