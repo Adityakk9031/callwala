@@ -11,6 +11,19 @@ When the person on the line needs **you** (a decision, a payment, "can I talk to
 
 Built with Expo (React Native + TypeScript) and powered by [Speko](https://speko.ai).
 
+<p align="center">
+  <img src="docs/screenshots/01-home.png" alt="Home screen in mock mode: What should I call about, with example requests" width="24%">
+  <img src="docs/screenshots/02-confirmation.png" alt="Task review before calling: who Callwala will call, in order, and the cost card showing $0.00 in mock mode" width="24%">
+  <img src="docs/screenshots/03-running-task.png" alt="Running mock call with live transcript and the first place showing no answer" width="24%">
+  <img src="docs/screenshots/04-booked-report.png" alt="Booked report: booking card, reference CW-4821, and what to do next" width="24%">
+</p>
+<p align="center"><sub>Screenshots from mock mode in the web preview: home, review and cost, a running call, and the booked report.</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/mock-run.gif" alt="GIF of a full mock run: request, review, live call transcript, booked report" width="300">
+</p>
+<p align="center"><sub>A full mock run: say it, review it, watch the call, get the report. No real calls were dialed for these pictures, and no real phone numbers or API keys are shown. (captured in mock mode via web preview)</sub></p>
+
 ---
 
 ## Callwala vs Meta Muse calling
