@@ -223,6 +223,10 @@ Phone (Expo app) ──HTTPS + your key──▶ api.speko.dev
 
 The job queue lives on the phone: scheduled calls fire from an exact alarm, running tasks keep going in a foreground service, and WorkManager (every ~15 min) is the safety net. Results always come from Speko by call ID.
 
+## Contributing
+
+Contributions are welcome, including from first-time open-source contributors. Start with an issue labelled [good first issue](https://github.com/Adityakk9031/callwala/labels/good%20first%20issue) and read [CONTRIBUTING.md](CONTRIBUTING.md): you can run the whole app for free in mock mode, no API key needed.
+
 ## License
 
 MIT © 2026 Aditya. See [LICENSE](LICENSE).
