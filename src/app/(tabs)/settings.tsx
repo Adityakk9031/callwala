@@ -82,12 +82,13 @@ export default function SettingsScreen() {
       {status ? <Banner tone={status.tone} title={status.tone === 'danger' ? 'Problem' : 'Done'}>{status.text}</Banner> : null}
       <Button title={dirty ? 'Save' : 'Saved'} icon="save-outline" disabled={!dirty || !key.trim()} loading={busy} onPress={save} />
       <Text style={[T.small, { textAlign: 'center' }]}>Your key stays encrypted on this phone and is only sent to Speko.</Text>
-      <Card style={{ gap: S.sm }}>
+      {/* Developers only: hidden in release APKs (owner's call, Dec 2026). The LIVE/MOCK badge long-press still works everywhere. */}
+      {__DEV__ ? (<Card style={{ gap: S.sm }}>
         <ToggleRow
           title="Mock mode" subtitle="Fake calls with a sample report. No API key, no cost: for trying the app or building it. Turn off to make real calls."
           icon="flask-outline" value={settings.mockMode} onChange={(v) => void update({ mockMode: v })}
         />
-      </Card>
+      </Card>) : null}
       <Button title="Clear history" icon="trash-outline" variant="ghost" size="md" onPress={wipe} />
     </Screen>
   );

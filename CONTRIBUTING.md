@@ -22,7 +22,7 @@ npm install
 npx expo start --web
 ```
 
-This opens the app in your browser. Then turn on **mock mode**: tap the **gear icon** (top right) and switch on **Mock mode**. The badge on the home screen changes from LIVE to **MOCK**. Mock mode fakes the planning, the call progress and the report, so you can work on almost all of the UI **without a Speko key and without spending money**.
+This opens the app in your browser. Then turn on **mock mode**: tap the **gear icon** (top right) and switch on **Mock mode**. The badge on the home screen changes from LIVE to **MOCK**. (The switch only appears when you run the app from source; it's hidden in the public APK.) Mock mode fakes the planning, the call progress and the report, so you can work on almost all of the UI **without a Speko key and without spending money**.
 
 ### On an Android phone or emulator
 
