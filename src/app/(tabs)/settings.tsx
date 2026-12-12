@@ -1,7 +1,7 @@
 // Settings: only what Callwala can't figure out itself — your Speko key and your number for call transfer.
 import { useEffect, useState } from 'react';
 import { Alert, Platform, Text } from 'react-native';
-import { Banner, Button, Card, Field, Header, IconButton, Screen, SectionLabel } from '@/components/ui';
+import { Banner, Button, Card, Field, Header, IconButton, Screen, SectionLabel, ToggleRow } from '@/components/ui';
 import { useRouter } from 'expo-router';
 import { ContactPickerButton } from '@/components/ContactPicker';
 import { useSettings } from '@/lib/settings';
@@ -82,6 +82,12 @@ export default function SettingsScreen() {
       {status ? <Banner tone={status.tone} title={status.tone === 'danger' ? 'Problem' : 'Done'}>{status.text}</Banner> : null}
       <Button title={dirty ? 'Save' : 'Saved'} icon="save-outline" disabled={!dirty || !key.trim()} loading={busy} onPress={save} />
       <Text style={[T.small, { textAlign: 'center' }]}>Your key stays encrypted on this phone and is only sent to Speko.</Text>
+      <Card style={{ gap: S.sm }}>
+        <ToggleRow
+          title="Mock mode" subtitle="Fake calls with a sample report. No API key, no cost: for trying the app or building it. Turn off to make real calls."
+          icon="flask-outline" value={settings.mockMode} onChange={(v) => void update({ mockMode: v })}
+        />
+      </Card>
       <Button title="Clear history" icon="trash-outline" variant="ghost" size="md" onPress={wipe} />
     </Screen>
   );
