@@ -8,6 +8,7 @@
     "android": "expo run:android",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit && tsc --noEmit -p scripts",
+    "test": "vitest run",
     "create-agent": "tsx scripts/create-agent.ts",
     "smoke": "tsx scripts/smoke-call.ts",
     "build:apk": "eas build -p android --profile preview"
@@ -55,6 +56,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "~19.3.0",
     "tsx": "^4.23.15",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^2.1.9"
   }
 }
