@@ -44,6 +44,8 @@ npm run typecheck
 
 It must pass. There's no test suite yet ([help us add one](https://github.com/Adityakk9031/callwala/issues)), so also try your change in mock mode and describe what you tested in the PR.
 
+Every pull request runs the **PR checks** on GitHub: install, typecheck, tests, and a scan for API keys and private files. For contributors outside the project, the checks start once the maintainer approves the run, so don't worry if they show as waiting at first.
+
 - Keep each PR focused on one thing.
 - Explain **what** changed and **why**. Add a screenshot or short recording for UI changes.
 - Match the existing style: TypeScript, functional React components, the colours and spacing from `src/lib/theme.ts`, and the UI pieces in `src/components/ui.tsx`.

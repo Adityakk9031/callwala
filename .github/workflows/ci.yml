@@ -1,0 +1,55 @@
+# Checks every pull request: install, typecheck, tests (once they exist), and a scan for API keys.
+# Needs no secrets, so it works for PRs from forks.
+# PRs from outside contributors wait for the maintainer to click "Approve and run" (repo setting:
+# Settings → Actions → General → "Require approval for all external contributors").
+# Run it by hand: Actions → "PR checks" → Run workflow.
+name: PR checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test --if-present
+
+      - name: No API keys in the code
+        run: |
+          if git grep -nE 'sk_(live|test)_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{35}' -- . ':!package-lock.json'; then
+            echo "::error::Found what looks like a real API key. Remove it: keys go in the app's Settings, never in the repo."
+            exit 1
+          fi
+          echo "No keys found."
+
+      - name: No private files
+        run: |
+          bad=$(git ls-files | grep -E '(^|/)\.env$|\.keystore$|\.jks$|credentials\.json$' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::These files must not be committed: $bad"
+            exit 1
+          fi
+          echo "No private files."
